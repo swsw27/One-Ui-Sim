@@ -99,10 +99,12 @@ button {
 .app-screen { z-index: 110; background: #f5f5f5; color: #171717; }
 #app-host { position:absolute; inset:0; overflow:hidden; }
 .app-placeholder { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:28px; text-align:center; background:#f5f5f5; color:#202124; }
-.app-placeholder .placeholder-icon { width:76px; height:76px; border-radius:24px; display:grid; place-items:center; font-size:38px; background:#e5e5e5; }
+.app-placeholder .placeholder-icon { width:76px; height:76px; border-radius:24px; display:grid; place-items:center; font-size:38px; background:transparent; }
+.app-placeholder .placeholder-icon .icon { width:76px; height:76px; border-radius:24px; }
 .app-placeholder h1 { font-size:25px; font-weight:600; }
 .app-placeholder p { color:#707070; font-size:14px; }
-.game-frame { position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff; }
+.game-frame-wrap { position:absolute; inset:0; overflow:hidden; background:#fff; }
+.game-frame { position:absolute; top:0; left:0; width:111.111%; height:111.111%; transform:scale(.9); transform-origin:top left; border:0; background:#fff; }
 .recents-screen { z-index:120; background:linear-gradient(160deg,#b9a7e8 0%,#8f7fd6 48%,#6c6fc0 100%); color:#fff; }
 .recents-header { position:absolute; top:38px; left:20px; right:20px; display:flex; align-items:center; justify-content:space-between; z-index:2; }
 .background-apps-button { min-height:38px; padding:0 15px; border-radius:22px; background:rgba(255,255,255,.24); color:#fff; font-size:13px; }
@@ -111,7 +113,9 @@ button {
 .recents-cards::-webkit-scrollbar { display:none; }
 .recent-card { position:relative; flex:0 0 min(76vw,330px); height:100%; max-height:590px; border-radius:28px; overflow:hidden; background:#f5f5f5; color:#222; box-shadow:0 12px 30px rgba(30,20,70,.22); scroll-snap-align:center; display:flex; flex-direction:column; }
 .recent-card-top { height:52px; flex:none; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,.96); }
-.recent-app-icon { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; font-size:18px; background:#e8e8e8; }
+.recent-app-icon { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; overflow:hidden; background:transparent; }
+.recent-app-icon .icon { width:30px; height:30px; border-radius:9px; font-size:15px; }
+.recent-app-icon .icon svg { width:22px; height:22px; }
 .recent-card-preview { position:relative; flex:1; margin:0 8px 8px; border-radius:20px; overflow:hidden; background:#e9e9ed; display:flex; align-items:center; justify-content:center; }
 .recent-preview-content { text-align:center; color:#555; padding:20px; }
 .recent-preview-content strong { display:block; font-size:20px; margin-bottom:8px; }
@@ -119,6 +123,7 @@ button {
 .recent-card-footer { min-height:48px; flex:none; padding:0 15px; display:flex; align-items:center; justify-content:space-between; background:#fff; font-size:14px; }
 .recent-close { width:30px; height:30px; border-radius:50%; background:#eee; color:#333; font-size:18px; }
 .recent-empty { margin:auto; text-align:center; font-size:15px; opacity:.9; }
+.close-all-apps[hidden] { display:none; }
 .close-all-apps { position:absolute; bottom:58px; left:50%; transform:translateX(-50%); padding:13px 27px; border-radius:25px; background:rgba(255,255,255,.94); color:#28233d; font-size:14px; font-weight:600; white-space:nowrap; }
 .dialog-backdrop { position:absolute; inset:0; z-index:300; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
 .dialog-backdrop[hidden] { display:none; }
@@ -127,6 +132,9 @@ button {
 .background-dialog>p { color:#696779; font-size:13px; line-height:1.5; margin-bottom:17px; }
 .background-app-list { display:flex; flex-direction:column; gap:10px; }
 .background-app-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #e5e1ee; font-size:14px; }
+.background-app-label { display:flex; align-items:center; gap:10px; }
+.background-app-icon .icon { width:30px; height:30px; border-radius:9px; font-size:15px; }
+.background-app-icon .icon svg { width:22px; height:22px; }
 .background-app-row button { padding:7px 12px; border-radius:16px; background:#e5def7; color:#40366a; font-size:12px; }
 .dialog-done { display:block; margin:18px 0 0 auto; padding:10px 22px; border-radius:20px; background:#6553a5; color:#fff; }
 #device.app-running #status-bar { z-index:150; color:#222; }
