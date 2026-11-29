@@ -76,6 +76,32 @@
             </div>
         </section>
 
+
+        <!-- 앱 실행 화면: 앱별 콘텐츠는 main.js에서 관리 -->
+        <section id="app-screen" class="screen app-screen" aria-label="실행 중인 앱">
+            <div id="app-host"></div>
+        </section>
+
+        <!-- 최근 앱 화면 -->
+        <section id="recents-screen" class="screen recents-screen" aria-label="최근 앱">
+            <header class="recents-header">
+                <button id="background-apps-button" class="background-apps-button">백그라운드 앱 확인</button>
+                <button id="recents-menu-button" class="recents-menu-button" aria-label="더보기">⋮</button>
+            </header>
+            <div id="recents-cards" class="recents-cards" aria-live="polite"></div>
+            <button id="close-all-apps" class="close-all-apps">모두 닫기</button>
+        </section>
+
+        <!-- 백그라운드 앱 확인 창 -->
+        <div id="background-apps-dialog" class="dialog-backdrop" hidden>
+            <section class="background-dialog" role="dialog" aria-modal="true" aria-labelledby="background-dialog-title">
+                <h2 id="background-dialog-title">백그라운드 실행 확인</h2>
+                <p>현재 백그라운드에서 유지 중인 앱입니다.</p>
+                <div id="background-app-list" class="background-app-list"></div>
+                <button id="background-dialog-done" class="dialog-done">완료</button>
+            </section>
+        </div>
+
         <nav id="navigation-bar">
             <button class="nav-button" id="nav-recents" aria-label="최근 앱">
                 <svg viewBox="0 0 24 24"><path d="M7 6v12M12 6v12M17 6v12"/></svg>
