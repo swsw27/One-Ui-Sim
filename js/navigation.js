@@ -119,9 +119,23 @@ lockScreen.addEventListener("pointerup", event => endLockDrag(event, true));
 lockScreen.addEventListener("pointercancel", event => endLockDrag(event, false));
 
 document.getElementById("app-drawer-button").addEventListener("click", openDrawer);
-document.getElementById("close-drawer").addEventListener("click", closeDrawer);
 
-// 앱 서랍 제스처는 홈 화면에서 시작된 포인터 입력에만 반응한다.
+// 클릭 억제: 스와이프로 끝난 제스처가 아이콘 클릭으로 처리되어 앱이 실행되는 것을 막는다.
+let suppressNextClick = false;
+function suppressClickOnce() {
+    suppressNextClick = true;
+    setTimeout(() => { suppressNextClick = false; }, 0);
+}
+[homeScreen, drawer].forEach(element => {
+    element.addEventListener("click", event => {
+        if (!suppressNextClick) return;
+        suppressNextClick = false;
+        event.stopPropagation();
+        event.preventDefault();
+    }, true);
+});
+
+// 앱 서랍 열기: 홈 화면에서 위 또는 아래로 스와이프 (v0.5.0)
 let homeGestureStart = null;
 homeScreen.addEventListener("pointerdown", event => {
     if (!homeScreen.classList.contains("active") || drawer.classList.contains("open")) return;
@@ -131,7 +145,7 @@ homeScreen.addEventListener("pointerdown", event => {
 
 homeScreen.addEventListener("pointerup", event => {
     if (!homeGestureStart || event.pointerId !== homeGestureStart.pointerId) return;
-    const swipeDistance = homeGestureStart.y - event.clientY;
+    const swipeDistance = Math.abs(homeGestureStart.y - event.clientY);
     homeGestureStart = null;
 
     if (
@@ -140,6 +154,7 @@ homeScreen.addEventListener("pointerup", event => {
         swipeDistance >= DRAWER_SWIPE_DISTANCE
     ) {
         event.preventDefault();
+        suppressClickOnce();
         openDrawer();
     }
 });
@@ -147,6 +162,51 @@ homeScreen.addEventListener("pointerup", event => {
 homeScreen.addEventListener("pointercancel", event => {
     if (homeGestureStart && event.pointerId === homeGestureStart.pointerId) {
         homeGestureStart = null;
+    }
+});
+
+// 앱 서랍 닫기: 서랍 안에서 위 또는 아래로 스와이프 (v0.5.0)
+// 앱이 많아 목록이 스크롤되는 경우에는 목록 맨 위에서 아래로 쓸 때만 닫는다.
+const drawerGrid = drawer.querySelector(".drawer-grid");
+let drawerGestureStart = null;
+
+drawer.addEventListener("pointerdown", event => {
+    if (!drawer.classList.contains("open")) return;
+    if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (event.target.closest("#app-search")) return;   // 검색창 입력은 제스처로 처리하지 않는다.
+    drawerGestureStart = {
+        y: event.clientY,
+        pointerId: event.pointerId,
+        scrollTop: drawerGrid.scrollTop,
+        scrollable: drawerGrid.scrollHeight > drawerGrid.clientHeight + 1
+    };
+});
+
+drawer.addEventListener("pointermove", event => {
+    if (!drawerGestureStart || event.pointerId !== drawerGestureStart.pointerId) return;
+    if (!drawerGestureStart.scrollable) return;
+    // 이 영역은 touch-action: none 이므로 목록 스크롤을 직접 처리한다.
+    drawerGrid.scrollTop = drawerGestureStart.scrollTop - (event.clientY - drawerGestureStart.y);
+});
+
+drawer.addEventListener("pointerup", event => {
+    if (!drawerGestureStart || event.pointerId !== drawerGestureStart.pointerId) return;
+    const start = drawerGestureStart;
+    drawerGestureStart = null;
+    const dy = event.clientY - start.y;
+
+    if (Math.abs(dy) > 8) suppressClickOnce();   // 드래그 후 아이콘이 눌린 것으로 처리되지 않게 한다.
+    if (!drawer.classList.contains("open")) return;
+
+    const closes = start.scrollable
+        ? (dy >= DRAWER_SWIPE_DISTANCE && start.scrollTop === 0 && drawerGrid.scrollTop === 0)
+        : Math.abs(dy) >= DRAWER_SWIPE_DISTANCE;
+    if (closes) closeDrawer();
+});
+
+drawer.addEventListener("pointercancel", event => {
+    if (drawerGestureStart && event.pointerId === drawerGestureStart.pointerId) {
+        drawerGestureStart = null;
     }
 });
 

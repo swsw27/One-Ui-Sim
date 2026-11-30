@@ -149,14 +149,18 @@ function closeApp(appId) {
     const instance = runningApps.get(appId);
     if (!instance) return;
 
+    const wasForeground = appScreen.classList.contains("active") && activeAppId === appId;
     instance.element.remove();
     runningApps.delete(appId);
     if (activeAppId === appId) activeAppId = null;
+    // 앱 화면에 떠 있던 앱이 종료되면 빈 화면이 남지 않도록 홈으로 돌아간다.
+    if (wasForeground) returnHome();
     renderRecents();
 }
 
 function closeAllApps() {
     [...runningApps.keys()].forEach(closeApp);
+    activeAppId = null;
     returnHome();
 }
 
@@ -267,6 +271,22 @@ recentsCards.addEventListener("scroll", () => {
 }, { passive: true });
 window.addEventListener("resize", layoutRecentCards);
 
+// 마우스 드래그가 끝나면 화면 중앙에 가장 가까운 카드로 부드럽게 맞춘다.
+function snapToNearestCard() {
+    const cards = [...recentsCards.querySelectorAll(".recent-card")];
+    if (!cards.length) return;
+    const center = recentsCards.scrollLeft + recentsCards.clientWidth / 2;
+    let nearest = cards[0];
+    let nearestGap = Infinity;
+    cards.forEach(candidate => {
+        const gap = Math.abs(candidate.offsetLeft + candidate.offsetWidth / 2 - center);
+        if (gap < nearestGap) { nearest = candidate; nearestGap = gap; }
+    });
+    const maxScroll = recentsCards.scrollWidth - recentsCards.clientWidth;
+    const target = nearest.offsetLeft - (recentsCards.clientWidth - nearest.offsetWidth) / 2;
+    recentsCards.scrollTo({ left: Math.max(0, Math.min(maxScroll, target)), behavior: "smooth" });
+}
+
 // 카드 제스처: 위로 밀어 개별 앱 종료, (마우스) 좌우 드래그로 카드 넘기기
 function bindCardGestures(card, appId) {
     let start = null;
@@ -318,6 +338,7 @@ function bindCardGestures(card, appId) {
         recentsCards.classList.remove("dragging");
         if (mode === "scroll") {
             // 놓은 뒤 가장 가까운 카드로 스냅한다.
+            snapToNearestCard();
             setTimeout(() => { card.dataset.moved = "0"; }, 0);
             return;
         }
@@ -433,5 +454,5 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v0.4.2 initialized");
+    console.log("One UI Sim v0.5.0 initialized");
 });

@@ -115,49 +115,56 @@
 /* 앱 서랍 버튼은 갤럭시 홈에 없으므로 숨김 (위로 쓸어올리기로 서랍 열기는 유지) */
 #app-drawer-button { display: none; }
 
+/* 앱 서랍: 홈 화면을 블러 처리한 배경 위에 아이콘 그리드, 하단에 검색창 (v0.5.0) */
 #app-drawer {
     position: absolute;
     inset: 0;
-    padding: 55px 22px 35px;
-    background: #191e2a;
+    display: flex;
+    flex-direction: column;
+    padding: 55px 22px 62px;
+    background: rgba(25, 20, 50, 0.38);
+    -webkit-backdrop-filter: blur(28px);
+    backdrop-filter: blur(28px);
     transform: translateY(100%);
     transition: transform 0.3s ease;
     z-index: 150;
-    overflow-y: auto;
+    overflow: hidden;
+    touch-action: none;
 }
 
 #app-drawer.open { transform: translateY(0); }
 
-.drawer-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 25px;
+.drawer-grid {
+    flex: 1;
+    min-height: 0;
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-auto-rows: min-content;
+    row-gap: 30px;
+    overflow-y: auto;
+    scrollbar-width: none;
 }
 
-.drawer-header h2 { font-size: 28px; }
-.drawer-header button { background: transparent; font-size: 20px; color: white; }
+.drawer-grid::-webkit-scrollbar { display: none; }
 
 #app-search {
+    flex: none;
     width: 100%;
     height: 48px;
+    margin-top: 16px;
     border: none;
     outline: none;
     border-radius: 25px;
-    background: #2a3142;
+    background: rgba(255, 255, 255, 0.2);
     color: white;
     padding: 0 18px;
     font-size: 14px;
+    -webkit-user-select: text;
+    user-select: text;
 }
 
-#app-search::placeholder { color: rgba(255,255,255,0.6); }
-
-.drawer-grid {
-    margin-top: 35px;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    row-gap: 30px;
-}
+#app-search::placeholder { color: rgba(255,255,255,0.7); }
 
 .drawer-app {
     display: flex;
