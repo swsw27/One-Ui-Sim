@@ -37,7 +37,7 @@ function onHomeButton() {
 function onBackButton() {
     if (isLocked()) return;
     if (backgroundDialog && !backgroundDialog.hidden) {
-        backgroundDialog.hidden = true;
+        setBackgroundDialog(false);
         return;
     }
     if (drawer.classList.contains("open")) {

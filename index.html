@@ -51,7 +51,7 @@
             </div>
 
             <div class="dock">
-                <div class="dock-icon"><div class="icon phone-icon">☎</div></div>
+                <div class="dock-icon" data-app-id="phone"><div class="icon phone-icon">☎</div></div>
                 <div class="dock-icon" data-app-id="internet"></div>
                 <div class="dock-icon" data-app-id="settings"></div>
             </div>
@@ -65,6 +65,7 @@
                 </div>
                 <input type="search" id="app-search" placeholder="앱 검색">
                 <div class="drawer-grid">
+                    <div class="drawer-app" data-app-id="phone"><span>전화</span></div>
                     <div class="drawer-app" data-app-id="settings"><div class="icon settings-icon"><svg viewBox="0 0 24 24"><g fill="white"><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(0 12 12)"/><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(45 12 12)"/><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(90 12 12)"/><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(135 12 12)"/><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(180 12 12)"/><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(225 12 12)"/><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(270 12 12)"/><rect x="10.25" y="1.5" width="3.5" height="5" rx="1" transform="rotate(315 12 12)"/><circle cx="12" cy="12" r="6.5"/></g><circle cx="12" cy="12" r="2.6" fill="#2b2231"/></svg></div><span>설정</span></div>
                     <div class="drawer-app" data-app-id="gallery"><div class="icon gallery-icon"><svg viewBox="0 0 24 24"><g fill="white"><circle cx="12" cy="7" r="4" transform="rotate(0 12 12)"/><circle cx="12" cy="7" r="4" transform="rotate(72 12 12)"/><circle cx="12" cy="7" r="4" transform="rotate(144 12 12)"/><circle cx="12" cy="7" r="4" transform="rotate(216 12 12)"/><circle cx="12" cy="7" r="4" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" r="2.2" fill="rgba(0,0,0,0.25)"/></svg></div><span>갤러리</span></div>
                     <div class="drawer-app" data-app-id="calculator"><div class="icon calculator-icon">▦</div><span>계산기</span></div>
@@ -84,18 +85,23 @@
         <!-- 최근 앱 화면 -->
         <section id="recents-screen" class="screen recents-screen" aria-label="최근 앱">
             <header class="recents-header">
-                <button id="background-apps-button" class="background-apps-button">백그라운드 앱 확인</button>
+                <button id="background-apps-button" class="background-apps-button" hidden>실행 중인 앱 0개</button>
                 <button id="recents-menu-button" class="recents-menu-button" aria-label="더보기">⋮</button>
             </header>
             <div id="recents-cards" class="recents-cards" aria-live="polite"></div>
             <button id="close-all-apps" class="close-all-apps" hidden>모두 닫기</button>
+            <div class="dock recents-dock">
+                <div class="dock-icon" data-app-id="phone"></div>
+                <div class="dock-icon" data-app-id="internet"></div>
+                <div class="dock-icon" data-app-id="settings"></div>
+            </div>
         </section>
 
-        <!-- 백그라운드 앱 확인 창 -->
+        <!-- 백그라운드 앱 확인 창 (화면 하단 시트) -->
         <div id="background-apps-dialog" class="dialog-backdrop" hidden>
             <section class="background-dialog" role="dialog" aria-modal="true" aria-labelledby="background-dialog-title">
                 <h2 id="background-dialog-title">백그라운드 실행 확인</h2>
-                <p>현재 백그라운드에서 유지 중인 앱입니다.</p>
+                <p>아래 앱과 서비스는 백그라운드에서 실행 중입니다.</p>
                 <div id="background-app-list" class="background-app-list"></div>
                 <button id="background-dialog-done" class="dialog-done">완료</button>
             </section>

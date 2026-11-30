@@ -1,4 +1,5 @@
 const APP_DEFINITIONS = {
+    phone: { name: "전화", type: "placeholder" },
     settings: { name: "설정", type: "placeholder" },
     gallery: { name: "갤러리", type: "placeholder" },
     calculator: { name: "계산기", type: "placeholder" },
@@ -36,6 +37,13 @@ function cacheAppIconSources() {
         const icon = button.querySelector(".icon");
         if (icon) APP_ICON_SOURCES.set(button.dataset.appId, icon);
     });
+    // 홈 그리드에 없는 앱(전화)은 독바에 있는 기존 아이콘을 단일 기준 자산으로 사용한다.
+    document.querySelectorAll(".dock-icon[data-app-id]").forEach(container => {
+        const icon = container.querySelector(".icon");
+        if (icon && !APP_ICON_SOURCES.has(container.dataset.appId)) {
+            APP_ICON_SOURCES.set(container.dataset.appId, icon.cloneNode(true));
+        }
+    });
 }
 
 function createAppIcon(appId) {
@@ -49,7 +57,7 @@ function syncRepeatedAppIcons() {
         const currentIcon = container.querySelector(".icon");
         if (!icon) return;
         if (currentIcon) currentIcon.replaceWith(icon);
-        else container.appendChild(icon);
+        else container.prepend(icon);
     });
 }
 
@@ -65,6 +73,7 @@ function openApp(appId) {
             id: appId,
             name: definition.name,
             order: ++appSequence,
+            startedAt: Date.now(),
             element: null
         };
 
@@ -117,7 +126,7 @@ function openApp(appId) {
 
 function returnHome() {
     closeDrawer();
-    backgroundDialog.hidden = true;
+    setBackgroundDialog(false);
     activeAppId = null;
     showOnlyScreen(homeScreen);
     device.classList.remove("app-running");
@@ -129,6 +138,7 @@ function showRecents() {
     renderRecents();
     showOnlyScreen(recentsScreen);
     device.classList.remove("app-running");
+    layoutRecentCards();
 }
 
 function resumeApp(appId) {
@@ -150,7 +160,29 @@ function closeAllApps() {
     returnHome();
 }
 
+// ===== 최근 앱 화면 (v0.4.2: 삼성 One UI 최근 앱 레이아웃) =====
+const backgroundButton = document.getElementById("background-apps-button");
+const CARD_CLOSE_DISTANCE = 90;   // 위로 이 거리(px) 이상 밀면 앱 종료
+const CARD_DRAG_THRESHOLD = 8;
+
+function createSnapshot(app) {
+    const snapshot = document.createElement("div");
+    snapshot.className = "recent-snapshot";
+    const page = app.element && app.element.querySelector(".app-placeholder");
+    if (page) {
+        // 임시 앱은 실제 화면을 복제해 미리보기로 사용한다.
+        snapshot.appendChild(page.cloneNode(true));
+    } else {
+        // iframe 앱은 다시 불러오지 않도록 아이콘 스플래시로 표시한다.
+        snapshot.classList.add("is-splash");
+        const icon = createAppIcon(app.id);
+        if (icon) snapshot.appendChild(icon);
+    }
+    return snapshot;
+}
+
 function renderRecents() {
+    const previousScroll = recentsCards.scrollLeft;
     recentsCards.innerHTML = "";
     const apps = [...runningApps.values()].sort((a, b) => b.order - a.order);
     closeAllButton.hidden = apps.length === 0;
@@ -158,66 +190,180 @@ function renderRecents() {
     if (!apps.length) {
         const emptyMessage = document.createElement("div");
         emptyMessage.className = "recent-empty";
-        emptyMessage.textContent = "최근 실행한 앱이 없습니다.";
+        emptyMessage.textContent = "최근 항목이 없습니다";
         recentsCards.appendChild(emptyMessage);
+        updateBackgroundState();
         return;
     }
 
     apps.forEach(app => {
         const card = document.createElement("article");
         card.className = "recent-card";
-
-        const top = document.createElement("div");
-        top.className = "recent-card-top";
-        const iconContainer = document.createElement("div");
-        iconContainer.className = "recent-app-icon";
-        const icon = createAppIcon(app.id);
-        if (icon) iconContainer.appendChild(icon);
-        top.appendChild(iconContainer);
+        card.dataset.appId = app.id;
 
         const preview = document.createElement("button");
         preview.className = "recent-card-preview";
+        preview.type = "button";
         preview.setAttribute("aria-label", `${app.name}으로 돌아가기`);
-        const previewContent = document.createElement("div");
-        previewContent.className = "recent-preview-content";
-        const previewTitle = document.createElement("strong");
-        previewTitle.textContent = app.name;
-        const previewHint = document.createElement("span");
-        previewHint.textContent = "눌러서 앱으로 돌아가기";
-        previewContent.append(previewTitle, previewHint);
-        preview.appendChild(previewContent);
-        preview.addEventListener("click", () => resumeApp(app.id));
-
-        const footer = document.createElement("div");
-        footer.className = "recent-card-footer";
-        const name = document.createElement("span");
-        name.textContent = app.name;
-        const closeButton = document.createElement("button");
-        closeButton.className = "recent-close";
-        closeButton.type = "button";
-        closeButton.setAttribute("aria-label", `${app.name} 닫기`);
-        closeButton.textContent = "×";
-        closeButton.addEventListener("click", event => {
-            event.stopPropagation();
-            closeApp(app.id);
+        preview.appendChild(createSnapshot(app));
+        preview.addEventListener("click", () => {
+            if (card.dataset.moved === "1") return;
+            resumeApp(app.id);
         });
-        footer.append(name, closeButton);
-        card.append(top, preview, footer);
+        preview.addEventListener("keydown", event => {
+            if (event.key === "Delete" || event.key === "Backspace") {
+                event.preventDefault();
+                closeApp(app.id);
+            }
+        });
+
+        const iconContainer = document.createElement("div");
+        iconContainer.className = "recent-card-icon";
+        const icon = createAppIcon(app.id);
+        if (icon) iconContainer.appendChild(icon);
+
+        card.append(preview, iconContainer);
+        bindCardGestures(card, app.id);
         recentsCards.appendChild(card);
     });
+
+    recentsCards.scrollLeft = previousScroll;
+    updateBackgroundState();
+    if (recentsScreen.classList.contains("active")) layoutRecentCards();
+}
+
+// 카드 크기에 맞춰 미리보기를 축소하고, 스크롤 위치에 따라 좌우 카드를 기울인다.
+function layoutRecentCards() {
+    // 넓은 화면(데스크톱)에서도 미리보기가 폰 화면 비율로 보이도록 기준 폭을 제한한다.
+    const screenWidth = Math.min(recentsScreen.clientWidth, 390);
+    if (!screenWidth) return;
+    recentsCards.querySelectorAll(".recent-card").forEach(card => {
+        const snapshot = card.querySelector(".recent-snapshot");
+        if (!snapshot || !card.offsetWidth) return;
+        const scale = card.offsetWidth / screenWidth;
+        snapshot.style.width = `${screenWidth}px`;
+        snapshot.style.height = `${card.offsetHeight / scale}px`;
+        snapshot.style.transform = `scale(${scale})`;
+    });
+    updateCardTilt();
+}
+
+let tiltFrame = 0;
+function updateCardTilt() {
+    const center = recentsCards.scrollLeft + recentsCards.clientWidth / 2;
+    recentsCards.querySelectorAll(".recent-card").forEach(card => {
+        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+        const offset = Math.max(-1.5, Math.min(1.5, (cardCenter - center) / (card.offsetWidth * 1.08)));
+        card.style.setProperty("--tilt", `${(offset * 9).toFixed(2)}deg`);
+    });
+}
+
+recentsCards.addEventListener("scroll", () => {
+    if (tiltFrame) return;
+    tiltFrame = requestAnimationFrame(() => {
+        tiltFrame = 0;
+        updateCardTilt();
+    });
+}, { passive: true });
+window.addEventListener("resize", layoutRecentCards);
+
+// 카드 제스처: 위로 밀어 개별 앱 종료, (마우스) 좌우 드래그로 카드 넘기기
+function bindCardGestures(card, appId) {
+    let start = null;
+
+    card.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+        start = {
+            x: event.clientX,
+            y: event.clientY,
+            id: event.pointerId,
+            mouse: event.pointerType === "mouse",
+            scroll: recentsCards.scrollLeft,
+            mode: null
+        };
+        card.dataset.moved = "0";
+    });
+
+    card.addEventListener("pointermove", event => {
+        if (!start || event.pointerId !== start.id) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+
+        if (!start.mode) {
+            if (Math.abs(dx) < CARD_DRAG_THRESHOLD && Math.abs(dy) < CARD_DRAG_THRESHOLD) return;
+            if (dy < 0 && Math.abs(dy) > Math.abs(dx)) start.mode = "close";
+            else if (start.mouse) start.mode = "scroll";
+            else { start = null; return; }   // 터치의 좌우 이동은 브라우저 스크롤에 맡긴다.
+            card.dataset.moved = "1";
+            try { card.setPointerCapture(event.pointerId); } catch (error) { /* 무시 */ }
+            if (start.mode === "scroll") recentsCards.classList.add("dragging");
+            else card.classList.add("dragging");
+        }
+
+        if (start.mode === "close") {
+            const offset = Math.min(0, dy);
+            card.style.setProperty("--dy", `${offset}px`);
+            card.style.opacity = String(Math.max(0.35, 1 + offset / 420));
+        } else {
+            recentsCards.scrollLeft = start.scroll - dx;
+        }
+    });
+
+    const finish = (event, cancelled) => {
+        if (!start || event.pointerId !== start.id) return;
+        const dy = event.clientY - start.y;
+        const mode = start.mode;
+        start = null;
+        card.classList.remove("dragging");
+        recentsCards.classList.remove("dragging");
+        if (mode === "scroll") {
+            // 놓은 뒤 가장 가까운 카드로 스냅한다.
+            setTimeout(() => { card.dataset.moved = "0"; }, 0);
+            return;
+        }
+        if (mode === "close" && !cancelled && dy <= -CARD_CLOSE_DISTANCE) {
+            card.classList.add("closing");
+            card.style.setProperty("--dy", `-${recentsScreen.clientHeight}px`);
+            card.style.opacity = "0";
+            setTimeout(() => closeApp(appId), 180);
+            return;
+        }
+        card.style.setProperty("--dy", "0px");
+        card.style.opacity = "";
+        setTimeout(() => { card.dataset.moved = "0"; }, 0);
+    };
+    card.addEventListener("pointerup", event => finish(event, false));
+    card.addEventListener("pointercancel", event => finish(event, true));
+}
+
+// ===== 백그라운드 앱 확인 =====
+function formatRunTime(startedAt) {
+    const minutes = Math.floor((Date.now() - startedAt) / 60000);
+    if (minutes < 1) return "1분 미만";
+    if (minutes < 60) return `${minutes}분`;
+    return `${Math.floor(minutes / 60)}시간`;
+}
+
+function setBackgroundDialog(open) {
+    backgroundDialog.hidden = !open;
+    device.classList.toggle("dialog-open", open);
+}
+
+// 실제 실행 중인 앱 수를 기준으로 버튼 표시 상태와 열려 있는 확인창을 갱신한다.
+function updateBackgroundState() {
+    const count = runningApps.size;
+    backgroundButton.hidden = count === 0;
+    backgroundButton.textContent = `실행 중인 앱 ${count}개`;
+    if (count === 0) {
+        if (!backgroundDialog.hidden) setBackgroundDialog(false);
+    } else if (!backgroundDialog.hidden) {
+        renderBackgroundApps();
+    }
 }
 
 function renderBackgroundApps() {
     backgroundList.innerHTML = "";
     const apps = [...runningApps.values()];
-
-    if (!apps.length) {
-        const emptyMessage = document.createElement("div");
-        emptyMessage.className = "background-app-row";
-        emptyMessage.textContent = "실행 중인 앱이 없습니다.";
-        backgroundList.appendChild(emptyMessage);
-        return;
-    }
 
     apps.forEach(app => {
         const row = document.createElement("div");
@@ -229,25 +375,29 @@ function renderBackgroundApps() {
         iconContainer.className = "background-app-icon";
         const icon = createAppIcon(app.id);
         if (icon) iconContainer.appendChild(icon);
-        const name = document.createElement("span");
+
+        const text = document.createElement("span");
+        text.className = "background-app-text";
+        const name = document.createElement("strong");
         name.textContent = app.name;
-        label.append(iconContainer, name);
+        const time = document.createElement("small");
+        time.textContent = formatRunTime(app.startedAt);
+        text.append(name, time);
+        label.append(iconContainer, text);
 
         const stop = document.createElement("button");
         stop.type = "button";
         stop.textContent = "중지";
-        stop.addEventListener("click", () => {
-            closeApp(app.id);
-            renderBackgroundApps();
-        });
+        stop.addEventListener("click", () => closeApp(app.id));
         row.append(label, stop);
         backgroundList.appendChild(row);
     });
 }
 
 function openBackgroundDialog() {
+    if (runningApps.size === 0) return;
     renderBackgroundApps();
-    backgroundDialog.hidden = false;
+    setBackgroundDialog(true);
 }
 
 function bindAppIcons() {
@@ -255,7 +405,8 @@ function bindAppIcons() {
         element.addEventListener("click", () => openApp(element.dataset.appId));
     });
 
-    document.querySelectorAll(".drawer-app[data-app-id]").forEach(element => {
+    // 앱 서랍과 독바(홈/최근 앱)는 홈 아이콘과 동일한 openApp()을 사용한다.
+    document.querySelectorAll(".drawer-app[data-app-id], .dock-icon[data-app-id]").forEach(element => {
         element.setAttribute("role", "button");
         element.tabIndex = 0;
         element.addEventListener("click", () => openApp(element.dataset.appId));
@@ -274,10 +425,13 @@ document.addEventListener("DOMContentLoaded", () => {
     bindAppIcons();
     renderRecents();
 
-    document.getElementById("background-apps-button").addEventListener("click", openBackgroundDialog);
+    backgroundButton.addEventListener("click", openBackgroundDialog);
     document.getElementById("background-dialog-done").addEventListener("click", () => {
-        backgroundDialog.hidden = true;
+        setBackgroundDialog(false);
+    });
+    backgroundDialog.addEventListener("click", event => {
+        if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v0.4.1 initialized");
+    console.log("One UI Sim v0.4.2 initialized");
 });
