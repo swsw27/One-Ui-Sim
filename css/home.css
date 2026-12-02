@@ -115,7 +115,7 @@
 /* 앱 서랍 버튼은 갤럭시 홈에 없으므로 숨김 (위로 쓸어올리기로 서랍 열기는 유지) */
 #app-drawer-button { display: none; }
 
-/* 앱 서랍: 홈 화면을 블러 처리한 배경 위에 아이콘 그리드, 하단에 검색창 (v0.5.0) */
+/* 앱 서랍: 홈 화면을 블러 처리한 배경 위에 아이콘 그리드, 하단에 검색창 (v0.5.0, 페이드는 v0.5.1) */
 #app-drawer {
     position: absolute;
     inset: 0;
@@ -125,14 +125,23 @@
     background: rgba(25, 20, 50, 0.38);
     -webkit-backdrop-filter: blur(28px);
     backdrop-filter: blur(28px);
-    transform: translateY(100%);
-    transition: transform 0.3s ease;
+    /* v0.5.1: 갤럭시식 페이드. 닫힌 상태에서는 보이지 않고 클릭도 받지 않는다.
+       --drawer-offset 은 스와이프 방향에 따라 JS가 정한다 (위로 쓸면 ±, 아래로 쓸면 ∓). */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(var(--drawer-offset, 0px));
+    transition: opacity 0.28s ease, transform 0.28s ease, visibility 0s linear 0.28s;
     z-index: 150;
     overflow: hidden;
     touch-action: none;
 }
 
-#app-drawer.open { transform: translateY(0); }
+#app-drawer.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition: opacity 0.28s ease, transform 0.28s ease, visibility 0s;
+}
 
 .drawer-grid {
     flex: 1;

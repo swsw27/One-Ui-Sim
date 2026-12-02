@@ -17,11 +17,29 @@ function unlockDevice() {
     device.classList.remove("locked");
 }
 
-function openDrawer() {
+// 서랍이 스와이프 방향으로 움직이는 거리(px). 위로 쓸면 아래에서 올라오고, 아래로 쓸면 위에서 내려온다. (v0.5.1)
+const DRAWER_DRIFT = 40;
+
+function setDrawerOffset(offset, animate) {
+    if (!animate) drawer.style.transition = "none";
+    drawer.style.setProperty("--drawer-offset", `${offset}px`);
+    if (!animate) {
+        void drawer.offsetHeight;          // 위치를 즉시 확정한 뒤 transition을 되돌린다.
+        drawer.style.transition = "";
+    }
+}
+
+// direction: "up" | "down" | 생략(버튼 등 순수 페이드)
+function openDrawer(direction) {
+    const from = direction === "up" ? DRAWER_DRIFT : direction === "down" ? -DRAWER_DRIFT : 0;
+    setDrawerOffset(from, false);
     drawer.classList.add("open");
 }
 
-function closeDrawer() {
+function closeDrawer(direction) {
+    // 위로 쓸어 닫으면 위로 빠지고, 아래로 쓸어 닫으면 아래로 빠진다.
+    const to = direction === "up" ? -DRAWER_DRIFT : direction === "down" ? DRAWER_DRIFT : 0;
+    setDrawerOffset(to, true);
     drawer.classList.remove("open");
 }
 
@@ -118,7 +136,7 @@ function endLockDrag(event, allowUnlock) {
 lockScreen.addEventListener("pointerup", event => endLockDrag(event, true));
 lockScreen.addEventListener("pointercancel", event => endLockDrag(event, false));
 
-document.getElementById("app-drawer-button").addEventListener("click", openDrawer);
+document.getElementById("app-drawer-button").addEventListener("click", () => openDrawer());
 
 // 클릭 억제: 스와이프로 끝난 제스처가 아이콘 클릭으로 처리되어 앱이 실행되는 것을 막는다.
 let suppressNextClick = false;
@@ -145,7 +163,8 @@ homeScreen.addEventListener("pointerdown", event => {
 
 homeScreen.addEventListener("pointerup", event => {
     if (!homeGestureStart || event.pointerId !== homeGestureStart.pointerId) return;
-    const swipeDistance = Math.abs(homeGestureStart.y - event.clientY);
+    const dy = event.clientY - homeGestureStart.y;
+    const swipeDistance = Math.abs(dy);
     homeGestureStart = null;
 
     if (
@@ -155,7 +174,7 @@ homeScreen.addEventListener("pointerup", event => {
     ) {
         event.preventDefault();
         suppressClickOnce();
-        openDrawer();
+        openDrawer(dy < 0 ? "up" : "down");
     }
 });
 
@@ -201,7 +220,7 @@ drawer.addEventListener("pointerup", event => {
     const closes = start.scrollable
         ? (dy >= DRAWER_SWIPE_DISTANCE && start.scrollTop === 0 && drawerGrid.scrollTop === 0)
         : Math.abs(dy) >= DRAWER_SWIPE_DISTANCE;
-    if (closes) closeDrawer();
+    if (closes) closeDrawer(dy < 0 ? "up" : "down");
 });
 
 drawer.addEventListener("pointercancel", event => {

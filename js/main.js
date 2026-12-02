@@ -454,5 +454,5 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v0.5.0 initialized");
+    console.log("One UI Sim v0.5.1 initialized");
 });
