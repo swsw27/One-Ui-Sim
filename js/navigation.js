@@ -31,6 +31,8 @@ function setDrawerOffset(offset, animate) {
 
 // direction: "up" | "down" | 생략(버튼 등 순수 페이드)
 function openDrawer(direction) {
+    // v0.6.0: 서랍과 패널은 동시에 열리지 않는다. 패널이 열려 있으면 먼저 닫는다.
+    if (window.PanelGesture) PanelGesture.closeAll(false);
     const from = direction === "up" ? DRAWER_DRIFT : direction === "down" ? -DRAWER_DRIFT : 0;
     setDrawerOffset(from, false);
     drawer.classList.add("open");
@@ -44,15 +46,23 @@ function closeDrawer(direction) {
 }
 
 function onRecentsButton() {
-    if (!isLocked()) showRecents();
+    if (isLocked()) return;
+    if (window.PanelGesture) PanelGesture.close();   // v0.6.0: 패널이 열려 있으면 닫고 최근 앱으로
+    showRecents();
 }
 
 function onHomeButton() {
     if (isLocked()) return;
+    if (window.PanelGesture) PanelGesture.close();   // v0.6.0: 홈 버튼은 패널을 닫고 홈으로 돌아간다.
     returnHome();
 }
 
 function onBackButton() {
+    // v0.6.0: 열려 있는 패널을 가장 먼저 닫는다 (잠금 화면에서도 닫을 수 있다).
+    if (window.PanelGesture && PanelGesture.isOpen()) {
+        PanelGesture.close();
+        return;
+    }
     if (isLocked()) return;
     if (backgroundDialog && !backgroundDialog.hidden) {
         setBackgroundDialog(false);
@@ -158,6 +168,8 @@ let homeGestureStart = null;
 homeScreen.addEventListener("pointerdown", event => {
     if (!homeScreen.classList.contains("active") || drawer.classList.contains("open")) return;
     if (!event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+    // v0.6.0: 상태 표시줄 영역에서 시작한 제스처는 패널용이므로 서랍을 열지 않는다.
+    if (window.PanelGesture && (PanelGesture.isOpen() || PanelGesture.isStatusZone(event))) return;
     homeGestureStart = { y: event.clientY, pointerId: event.pointerId };
 });
 

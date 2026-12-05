@@ -18,6 +18,9 @@ function updateClock() {
     document.getElementById("status-time").textContent = statusTime;
     document.getElementById("lock-date").textContent = date;
     document.getElementById("home-date").textContent = date;
+    // v0.6.0: 알림 패널 헤더의 큰 시계와 날짜
+    document.getElementById("notif-clock").textContent = time;
+    document.getElementById("notif-date").textContent = date;
 
     updateClockIcons(now);
 }

@@ -1,5 +1,5 @@
 #lock-screen {
-    background: linear-gradient(160deg, #415b85 0%, #283d60 45%, #111d35 100%);
+    background: var(--ui-bg-lock);
     touch-action: none;
 }
 

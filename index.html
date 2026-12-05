@@ -9,12 +9,21 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/lockscreen.css">
     <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/panel.css">
 </head>
 <body>
     <main id="device" class="locked">
+        <!-- v0.6.0: 왼쪽 시간, 오른쪽 아이콘 묶음(소리 모드 → Wi-Fi → 통신 4계단 → 알약 배터리).
+             아이콘 내용과 상태는 js/quick-settings.js 가 채우고 갱신한다. 상태 표시줄 자체는 탭해도 동작 없음. -->
         <div id="status-bar">
             <span id="status-time">--:--</span>
-            <div class="status-icons"><span>●</span><span>Wi-Fi</span><span>▰</span></div>
+            <span id="status-carrier">SKTelecom</span>
+            <div class="status-icons">
+                <span id="status-sound" class="status-icon" role="img" aria-label="소리" data-mode="sound"></span>
+                <span id="status-wifi" class="status-icon" role="img" aria-label="Wi-Fi"></span>
+                <span id="status-signal" class="status-icon" role="img" aria-label="통신 신호"></span>
+                <span id="status-battery" class="battery-pill" role="img" aria-label="배터리"><span class="battery-level">--</span></span>
+            </div>
         </div>
 
         <section id="lock-screen" class="screen active">
@@ -103,6 +112,61 @@
             </section>
         </div>
 
+        <!-- ===== v0.6.0 알림 패널 / 빠른 설정 패널 (독립 컴포넌트, 제스처 로직만 js/panel-gesture.js 공유) ===== -->
+        <section id="notification-panel" class="panel" data-panel="notification" aria-label="알림 패널" aria-hidden="true">
+            <div class="panel-inner">
+                <header class="panel-header notif-header" data-panel-header>
+                    <span id="notif-clock" class="notif-clock">--:--</span>
+                    <span id="notif-date" class="notif-date"></span>
+                </header>
+                <div id="notification-list" class="notif-list" aria-live="polite"></div>
+                <div id="notification-empty" class="notif-empty" hidden>알림 없음</div>
+                <footer class="notif-footer">
+                    <button id="notification-settings" class="pill-button" type="button">알림 설정</button>
+                    <button id="notification-clear-all" class="pill-button" type="button">지우기</button>
+                </footer>
+            </div>
+        </section>
+
+        <section id="quick-settings-panel" class="panel" data-panel="quick" aria-label="빠른 설정 패널" aria-hidden="true">
+            <div class="panel-inner">
+                <header class="panel-header qs-header" data-panel-header>
+                    <button id="qs-edit" class="qs-header-button" type="button" aria-label="타일 편집"></button>
+                    <button id="qs-power" class="qs-header-button" type="button" aria-label="전원"></button>
+                    <button id="qs-settings" class="qs-header-button" type="button" aria-label="설정"></button>
+                </header>
+                <div id="qs-wide-tiles" class="qs-wide-row"></div>
+                <div class="qs-card qs-grid-card">
+                    <div id="qs-round-tiles" class="qs-round-grid"></div>
+                    <div class="qs-handle" aria-hidden="true"></div>
+                </div>
+                <div class="qs-card qs-slider-card">
+                    <div class="qs-slider-row">
+                        <div id="qs-brightness" class="qs-slider" role="slider" tabindex="0" aria-label="밝기" aria-valuemin="0" aria-valuemax="100" data-gesture-lock>
+                            <div class="qs-slider-fill"></div><span class="qs-slider-icon"></span>
+                        </div>
+                        <button id="qs-dark-button" class="qs-round-button" type="button" aria-label="다크 모드" aria-pressed="false"></button>
+                    </div>
+                    <div class="qs-slider-row">
+                        <div id="qs-volume" class="qs-slider" role="slider" tabindex="0" aria-label="미디어 볼륨" aria-valuemin="0" aria-valuemax="100" data-gesture-lock>
+                            <div class="qs-slider-fill"></div><span class="qs-slider-icon"></span>
+                        </div>
+                        <button id="qs-sound-button" class="qs-round-button" type="button" aria-label="소리 모드" data-mode="sound"></button>
+                    </div>
+                </div>
+                <div class="qs-card qs-media-card">
+                    <span class="qs-media-label">음악 재생</span>
+                    <button class="qs-media-output" type="button">미디어 출력</button>
+                </div>
+                <div id="qs-link-tiles" class="qs-wide-row qs-wide-row-spaced"></div>
+            </div>
+        </section>
+
+        <!-- 밝기 오버레이: 화면 전체를 덮는 검은 막의 투명도로 밝기를 표현한다. -->
+        <div id="brightness-overlay" aria-hidden="true"></div>
+        <!-- 상태 표시줄 위의 제스처 영역: iframe 앱 위에서도 상단 쓸어내리기를 받기 위해 별도 요소로 둔다. -->
+        <div id="status-gesture-zone" aria-hidden="true"></div>
+
         <nav id="navigation-bar">
             <button class="nav-button" id="nav-recents" aria-label="최근 앱">
                 <svg viewBox="0 0 24 24"><path d="M7 6v12M12 6v12M17 6v12"/></svg>
@@ -118,6 +182,9 @@
 
     <script src="js/clock.js"></script>
     <script src="js/navigation.js"></script>
+    <script src="js/panel-gesture.js"></script>
+    <script src="js/notification-panel.js"></script>
+    <script src="js/quick-settings.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>
