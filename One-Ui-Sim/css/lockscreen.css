@@ -1,0 +1,47 @@
+#lock-screen {
+    background: var(--ui-bg-lock);
+    touch-action: none;
+}
+
+.lock-content {
+    position: absolute;
+    top: 19%;
+    width: 100%;
+    text-align: center;
+}
+
+#lock-date {
+    font-size: 17px;
+    margin-bottom: 12px;
+    opacity: 0.9;
+}
+
+#lock-clock {
+    font-size: clamp(75px, 20vw, 110px);
+    font-weight: 300;
+    letter-spacing: -5px;
+}
+
+.lock-message {
+    margin-top: 18px;
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+.lock-shortcuts {
+    position: absolute;
+    bottom: 65px;
+    width: 100%;
+    padding: 0 35px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.shortcut {
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    background: #3b4a6b;
+    color: white;
+    font-size: 23px;
+}

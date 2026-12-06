@@ -1,0 +1,198 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: Arial, "Noto Sans KR", sans-serif;
+    background: #111;
+    color: white;
+    user-select: none;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+#device {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #202020;
+    container-type: size;   /* v0.6.0: 패널이 화면 크기에 맞춰 축소·확대되도록 cq 단위 기준으로 사용 */
+}
+
+.screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow: hidden;
+}
+
+.screen.active { display: block; }
+
+/* v0.6.0: 왼쪽 시간, 오른쪽 아이콘 묶음. 색은 --status-fg / --status-inverse 로 전환한다. */
+#status-bar {
+    --status-fg: #fff;
+    --status-inverse: #222;   /* 알약 배터리 안 글자색(배경은 currentColor) */
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 32px;
+    padding: 0 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--status-fg);
+    z-index: 160;   /* v0.5.0: 반투명 앱 서랍 위에서도 상태바 표시 */
+    pointer-events: none;
+}
+
+.status-icons { display: flex; align-items: center; gap: 6px; }
+
+/* 하단 3버튼 내비게이션 바 */
+#navigation-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 48px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 200;
+    pointer-events: none;
+}
+
+.nav-button {
+    width: 33.33%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    pointer-events: auto;
+}
+
+.nav-button svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: white;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.9;
+}
+
+/* 잠금 상태에서는 내비게이션 바를 숨김 */
+#device.locked #navigation-bar { display: none; }
+
+/* ===== v0.4.0 앱 실행 / 최근 앱 ===== */
+.app-screen { z-index: 110; background: var(--app-bg); color: var(--app-text); }
+#app-host { position:absolute; inset:0; overflow:hidden; }
+.app-placeholder { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:28px; text-align:center; background:var(--app-bg); color:var(--app-text-strong); }
+.app-placeholder .placeholder-icon { width:76px; height:76px; border-radius:24px; display:grid; place-items:center; font-size:38px; background:transparent; }
+.app-placeholder .placeholder-icon .icon { width:76px; height:76px; border-radius:24px; }
+.app-placeholder h1 { font-size:25px; font-weight:600; }
+.app-placeholder p { color:var(--app-muted); font-size:14px; }
+.game-frame-wrap { position:absolute; inset:0; overflow:hidden; background:var(--app-surface); }
+/* v0.7.0: apps/ 폴더의 자체 앱은 하단 내비게이션 바(48px) 위까지만 쓰고, 축소하지 않는다. */
+.game-frame-wrap.native { bottom:48px; }
+.game-frame.native { width:100%; height:100%; transform:none; }
+.game-frame { position:absolute; top:0; left:0; width:111.111%; height:111.111%; transform:scale(.9); transform-origin:top left; border:0; background:var(--app-surface); }
+/* ===== v0.4.2 최근 앱 화면 (참고 이미지 기준, 1080px 캡처 ÷ 2.8 ≈ CSS px) ===== */
+.recents-screen {
+    z-index: 120;
+    background: var(--ui-bg-recents);
+    color: #fff;
+    container-type: size;
+    /* 카드 높이: 화면 비율(약 60%)을 따르되, 폭 63%를 넘지 않게 제한 */
+    --card-h: min(calc(86cqh - 223px), 129.6cqw);
+    --card-w: calc(var(--card-h) * .4857);
+}
+.recents-header { position:absolute; top:38px; left:12px; right:12px; display:flex; align-items:center; z-index:5; }
+.background-apps-button { height:30px; padding:0 14px; border-radius:15px; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.14); color:#fff; font-size:13px; font-weight:700; letter-spacing:-.2px; }
+.background-apps-button[hidden] { display:none; }
+.recents-menu-button { margin-left:auto; width:32px; height:32px; background:transparent; color:#fff; font-size:24px; font-weight:700; line-height:1; }
+
+.recents-cards {
+    position:absolute; inset:0; z-index:1;
+    display:flex; align-items:flex-start; gap:4.8cqw; overflow-x:auto; overflow-y:hidden;
+    padding-top: calc(14cqh + (86cqh - 223px - var(--card-h)) / 2);
+    padding-left: calc((100cqw - var(--card-w)) / 2);
+    padding-right: calc((100cqw - var(--card-w)) / 2);
+    scroll-snap-type:x mandatory; scrollbar-width:none; touch-action:pan-x; perspective:900px;
+}
+.recents-cards::-webkit-scrollbar { display:none; }
+.recents-cards.dragging { scroll-snap-type:none; cursor:grabbing; }
+.recent-card {
+    position:relative; flex:0 0 var(--card-w); width:var(--card-w); height:var(--card-h);
+    scroll-snap-align:center; scroll-snap-stop:always;
+    transform: translateY(var(--dy,0px)) rotateY(var(--tilt,0deg));
+    transition: transform .18s ease, opacity .18s ease;
+}
+.recent-card.dragging { transition:none; }
+.recent-card.closing { pointer-events:none; }
+.recent-card-preview {
+    display:block; position:relative; width:100%; height:100%; padding:0; text-align:left;
+    border-radius:22px; overflow:hidden; background:#f5f5f5; color:#222;
+    box-shadow:0 8px 24px rgba(0,0,0,.22);
+}
+.recent-snapshot { position:absolute; top:0; left:0; transform-origin:top left; overflow:hidden; background:#f5f5f5; pointer-events:none; }
+.recent-snapshot .app-placeholder { position:absolute; inset:0; }
+.recent-snapshot.is-splash { background:#121212; display:flex; align-items:center; justify-content:center; }
+.recent-snapshot.is-splash .icon { width:110px; height:110px; border-radius:34px; font-size:56px; }
+.recent-snapshot.is-splash .icon svg { width:66px; height:66px; }
+.recent-card-icon {
+    position:absolute; top:0; left:50%; width:clamp(40px,14.4cqw,56px); aspect-ratio:1; transform:translate(-50%,-50%);
+    pointer-events:none; z-index:2;
+}
+.recent-card-icon .icon { width:100%; height:100%; border-radius:30%; font-size:clamp(20px,7cqw,28px); box-shadow:0 2px 8px rgba(0,0,0,.2); }
+.recent-card-icon .icon svg { width:60%; height:60%; }
+.recent-empty { position:absolute; top:50%; left:0; right:0; transform:translateY(-50%); text-align:center; font-size:17px; font-weight:600; }
+
+.close-all-apps[hidden] { display:none; }
+.close-all-apps {
+    position:absolute; bottom:150px; left:50%; transform:translateX(-50%); z-index:5;
+    width:min(49%,200px); height:43px; border-radius:22px;
+    background:rgba(0,0,0,.28); border:1.5px solid rgba(255,255,255,.2);
+    color:#fff; font-size:16px; font-weight:700; white-space:nowrap;
+}
+.recents-dock { z-index:5; }
+.dock-icon[data-app-id] { cursor:pointer; }
+
+/* ===== v0.4.2 백그라운드 실행 확인창: 화면 하단 시트 ===== */
+.dialog-backdrop { position:absolute; inset:0; z-index:300; display:flex; align-items:flex-end; justify-content:center; padding:0 10px 56px; background:rgba(0,0,0,.55); }
+.dialog-backdrop[hidden] { display:none; }
+.background-dialog { width:100%; max-width:420px; max-height:62%; overflow:auto; padding:24px 24px 10px; border-radius:26px; background:#2b2629; color:#fff; box-shadow:0 8px 30px rgba(0,0,0,.35); }
+.background-dialog h2 { font-size:17px; font-weight:700; margin-bottom:16px; }
+.background-dialog>p { color:#fff; font-size:13.5px; font-weight:600; line-height:1.45; letter-spacing:-.3px; word-break:keep-all; margin-bottom:22px; }
+.background-app-list { display:flex; flex-direction:column; gap:14px; }
+.background-app-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.background-app-label { display:flex; align-items:center; gap:14px; min-width:0; }
+.background-app-icon .icon { width:30px; height:30px; border-radius:10px; font-size:15px; }
+.background-app-icon .icon svg { width:20px; height:20px; }
+.background-app-text { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.background-app-text strong { font-size:16px; font-weight:700; }
+.background-app-text small { font-size:13px; color:rgba(255,255,255,.62); }
+.background-app-row button { flex:none; width:88px; height:37px; border-radius:19px; background:rgba(255,255,255,.12); color:#fff; font-size:15px; font-weight:700; }
+.dialog-done { display:block; width:100%; margin-top:12px; padding:14px 0; background:transparent; color:#fff; font-size:17px; font-weight:700; text-align:center; }
+/* 확인창이 열려 있어도 하단 3버튼 내비게이션은 겹치지 않고 계속 사용할 수 있음 */
+#device.dialog-open #navigation-bar { z-index:310; }
+#device.app-running #status-bar { z-index:150; --status-fg:#222; --status-inverse:#f5f5f5; }
+#device.app-running #navigation-bar { z-index:220; background:rgba(0,0,0,.04); }
+#device.app-running #navigation-bar .nav-button svg { stroke:#222; }
