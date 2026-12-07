@@ -75,6 +75,12 @@
     touch-action: none;
 }
 
+/* ----- 다크 모드를 지원하는 앱이 화면에 있을 때 (패널이 열리면 아래 panel-open 규칙이 우선) ----- */
+#device.app-dark { --app-bg: #141416; --app-surface: #141416; }
+#device.app-dark #status-bar { --status-fg: #fff; --status-inverse: #222; }
+#device.app-dark #navigation-bar { background: rgba(255, 255, 255, 0.04); }
+#device.app-dark #navigation-bar .nav-button svg { stroke: #fff; }
+
 /* ----- 상태 표시줄 아이콘 ----- */
 #status-carrier { display: none; font-weight: 700; }
 #device.panel-open #status-time { display: none; }

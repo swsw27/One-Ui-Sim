@@ -83,10 +83,10 @@ const NotificationPanel = (() => {
         if (!items.length) return;
         items = [];
         clearButton.hidden = true;
-        [...listEl.children].forEach((wrapper, index) => {
+        [...listEl.children].forEach(wrapper => {
             const card = wrapper.firstElementChild;
             card.classList.add("animating");
-            card.style.transform = `translateX(${index % 2 ? "" : "-"}${panelEl.clientWidth}px)`;
+            card.style.transform = `translateX(${panelEl.clientWidth}px)`;   // 모두 오른쪽(>>)으로 사라짐
             card.style.opacity = "0";
         });
         setTimeout(() => {
@@ -95,7 +95,7 @@ const NotificationPanel = (() => {
         }, NOTIFICATION_REMOVE_MS + 20);
     }
 
-    // 카드 좌우 스와이프로 삭제. 세로로 먼저 움직이면 패널 닫기(panel-gesture.js)에 맡긴다.
+    // 카드를 오른쪽(>>)으로 쓸어 삭제. 왼쪽으로는 지워지지 않는다. 세로로 먼저 움직이면 패널 닫기(panel-gesture.js)에 맡긴다.
     function bindSwipe(card, wrapper, id) {
         let start = null;
 
@@ -114,7 +114,7 @@ const NotificationPanel = (() => {
             const dy = event.clientY - start.y;
             if (!start.mode) {
                 if (Math.max(Math.abs(dx), Math.abs(dy)) < NOTIFICATION_AXIS_LOCK_DISTANCE) return;
-                start.mode = Math.abs(dx) > Math.abs(dy) ? "swipe" : "ignore";
+                start.mode = Math.abs(dx) > Math.abs(dy) && dx > 0 ? "swipe" : "ignore";
             }
             const now = performance.now();
             if (now - start.lastT > 0) start.vx = (event.clientX - start.lastX) / (now - start.lastT);
@@ -122,7 +122,7 @@ const NotificationPanel = (() => {
             start.lastT = now;
             if (start.mode !== "swipe") return;
             const width = card.offsetWidth || 1;
-            card.style.transform = `translateX(${dx}px)`;
+            card.style.transform = `translateX(${Math.max(0, dx)}px)`;
             card.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / (width * 1.1)));
         }
 
@@ -138,12 +138,11 @@ const NotificationPanel = (() => {
             if (mode !== "swipe") return;
 
             const width = card.offsetWidth || 1;
-            const dismisses = !cancelled && (Math.abs(dx) >= width * NOTIFICATION_DISMISS_DISTANCE_RATIO ||
-                (Math.abs(vx) >= NOTIFICATION_FLING_VELOCITY && Math.sign(vx) === Math.sign(dx)));
+            const dismisses = !cancelled && dx > 0 && (dx >= width * NOTIFICATION_DISMISS_DISTANCE_RATIO ||
+                vx >= NOTIFICATION_FLING_VELOCITY);
             card.classList.add("animating");
             if (dismisses) {
-                const direction = dx < 0 ? -1 : 1;
-                card.style.transform = `translateX(${direction * width}px)`;
+                card.style.transform = `translateX(${width}px)`;
                 card.style.opacity = "0";
                 removeItem(id, wrapper);
             } else {

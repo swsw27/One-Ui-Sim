@@ -40,8 +40,9 @@ const QS_ICONS = {
 
 // 타일 기본값은 참고 스크린샷을 따른다. 아이콘 모양만 보고 붙인 이름은 확인이 필요하다.
 const QS_WIDE_TILES = [
-    { id: "wifi", title: "Wi-Fi", subOn: "H901-2504_5G", subOff: "꺼짐", icon: "wifi", on: true },
-    { id: "bluetooth", title: "블루투스", subOn: "Watch4 Classic", subOff: "꺼짐", icon: "bluetooth", on: true }
+    // v0.7.0: 실제 연결 정보를 흉내 내지 않는다. 부제(네트워크·기기 이름, "꺼짐") 없이 제목만 세로 가운데에 둔다.
+    { id: "wifi", title: "Wi-Fi", icon: "wifi", on: true },
+    { id: "bluetooth", title: "블루투스", icon: "bluetooth", on: true }
 ];
 const QS_ROUND_TILES = [
     { id: "secure", label: "보안 폴더", icon: "secure", on: false },
@@ -55,7 +56,7 @@ const QS_ROUND_TILES = [
 ];
 // 아래 4개는 이번 버전에서 동작이 없는 표시용 타일이다.
 const QS_LINK_TILES = [
-    { id: "nearby", title: "주변 기기 연결", sub: "선우의 Watch4 Classic", icon: "nearby", bare: true },
+    { id: "nearby", title: "주변 기기 연결", sub: "", icon: "nearby", bare: true },
     { id: "smartthings", title: "SmartThings", sub: "기기 제어", icon: "smartthings", bare: true },
     { id: "smartview", title: "Smart View", sub: "화면 미러링", icon: "smartview", bare: false },
     { id: "modes", title: "모드", sub: "", icon: "modes", bare: false }
@@ -104,9 +105,6 @@ const QuickSettings = (() => {
         const button = panelEl.querySelector(`[data-tile="${id}"]`);
         if (button) {
             button.setAttribute("aria-pressed", String(on));
-            const sub = button.querySelector(".qs-wide-sub");
-            const def = QS_WIDE_TILES.find(tile => tile.id === id);
-            if (sub && def) sub.textContent = on ? def.subOn : def.subOff;
         }
         renderStatusBar();
     }
@@ -120,9 +118,8 @@ const QuickSettings = (() => {
             button.dataset.tile = tile.id;
             button.setAttribute("aria-pressed", String(state.tiles[tile.id]));
             button.innerHTML = `<span class="qs-wide-icon">${iconSpan(tile.icon)}</span>
-                <span class="qs-wide-text"><span class="qs-wide-title"></span><span class="qs-wide-sub"></span></span>`;
+                <span class="qs-wide-text"><span class="qs-wide-title"></span></span>`;
             button.querySelector(".qs-wide-title").textContent = tile.title;
-            button.querySelector(".qs-wide-sub").textContent = state.tiles[tile.id] ? tile.subOn : tile.subOff;
             button.addEventListener("click", () => setTile(tile.id, !state.tiles[tile.id]));
             wide.appendChild(button);
         });

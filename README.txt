@@ -73,3 +73,15 @@ index.html을 웹 서버 또는 정적 호스팅 환경에서 열어 테스트�
 - 임계값 상수: js/panel-gesture.js 맨 위(진입 구역 75:25, 열림/닫힘 1/3, 플링 속도, 전환 거리 등), js/notification-panel.js(카드 삭제 거리), js/quick-settings.js(밝기·배터리·신호 등)
 - 알림 패널 헤더의 큰 시계와 날짜는 clock.js 의 updateClock 이 함께 갱신
 - 테스트: python3 test_sim.py (Playwright + Chromium 필요)
+
+
+[v0.7.0 업데이트]
+- 계산기 앱 추가: apps/calculator.html (계산기 아이콘과 연결, 홈/독/서랍/최근 앱 모두 동일하게 실행)
+  js/main.js 의 APP_DEFINITIONS.calculator 가 이 파일을 iframe 으로 연다(native: 축소 없이 화면 크기 그대로, 하단 내비게이션 바 위까지 사용)
+- 앱 다크 모드 연동: 시스템 다크 모드가 바뀌면 themeAware 앱에 postMessage({type:"oneui-theme", dark}) 로 알린다.
+  계산기는 이를 받아 다크 색으로 바뀌고, 그동안 상태 표시줄·내비게이션 바는 밝은 글자(#device.app-dark)로 바뀐다. 다른 앱은 변경 없음
+  새 앱에 다크 모드를 넣으려면 APP_DEFINITIONS 에 themeAware: true 를 주고, 앱 안에서 위 메시지를 받으면 된다
+- 빠른 설정: Wi-Fi, 블루투스, 주변 기기 연결 타일에서 네트워크/기기 이름과 "꺼짐" 문구를 없애고 제목만 세로 가운데 정렬
+- 알림 삭제 방향을 오른쪽(>>)으로 통일: 카드를 오른쪽으로 쓸면 삭제, "지우기"도 모두 오른쪽으로 사라짐. 왼쪽으로는 지워지지 않음
+  (카드 위에서 시작한 왼쪽 스와이프는 빠른 설정 패널로 전환)
+- ZIP 최상위 폴더 이름을 One-Ui-Sim 으로 변경(-main 제거)

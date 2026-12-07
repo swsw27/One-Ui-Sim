@@ -197,8 +197,9 @@ window.PanelGesture = (() => {
         const vertical = Math.abs(dy) >= Math.abs(dx);
         if (drag.opening) return vertical && dy > 0 ? "open" : "ignore";
         if (vertical) return dy < 0 ? "close" : "ignore";
-        // 가로: 헤더/알림 카드에서 시작했거나 상태 표시줄 영역에서 시작했다면 전환하지 않는다.
-        if (drag.inHeader || drag.onCard || drag.fromZone) return "ignore";
+        // 가로: 헤더나 상태 표시줄 영역에서 시작했다면 전환하지 않는다.
+        // 알림 카드에서 시작한 오른쪽(>>) 스와이프는 카드 삭제이므로 전환하지 않는다(왼쪽은 삭제가 아니므로 전환 가능).
+        if (drag.inHeader || drag.fromZone || (drag.onCard && dx > 0)) return "ignore";
         // 알림 패널은 왼쪽으로만, 빠른 설정 패널은 오른쪽으로만 전환된다.
         if (drag.panel.id === "notification") return dx < 0 ? "switch" : "ignore";
         return dx > 0 ? "switch" : "ignore";

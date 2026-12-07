@@ -2,7 +2,8 @@ const APP_DEFINITIONS = {
     phone: { name: "전화", type: "placeholder" },
     settings: { name: "설정", type: "placeholder" },
     gallery: { name: "갤러리", type: "placeholder" },
-    calculator: { name: "계산기", type: "placeholder" },
+    // v0.7.0: apps/ 폴더의 자체 앱. native: 화면 크기 그대로 표시(게임용 0.9배 축소 없음), themeAware: 시스템 다크 모드를 받음
+    calculator: { name: "계산기", type: "iframe", url: "apps/calculator.html", native: true, themeAware: true },
     clock: { name: "시계", type: "placeholder" },
     internet: { name: "인터넷", type: "placeholder" },
     games: {
@@ -86,7 +87,9 @@ function openApp(appId) {
             frameWrap.className = "game-frame-wrap";
 
             const frame = document.createElement("iframe");
-            frame.className = "game-frame";
+            frame.className = definition.native ? "game-frame native" : "game-frame";
+            if (definition.native) frameWrap.classList.add("native");
+            if (definition.themeAware) frame.addEventListener("load", () => sendThemeToFrame(frame));
             frame.src = definition.url;
             frame.title = definition.name;
             frame.allow = "fullscreen; autoplay; gamepad";
@@ -121,6 +124,7 @@ function openApp(appId) {
     });
     showOnlyScreen(appScreen);
     device.classList.add("app-running");
+    updateAppChrome();
     renderRecents();
 }
 
@@ -454,5 +458,37 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v0.6.0 initialized");
+    console.log("One UI Sim v0.7.0 initialized");
 });
+
+
+// ===== v0.7.0 앱 다크 모드 연동 =====
+// 시스템 다크 모드(#device[data-theme])가 바뀌면 다크 모드를 지원하는 앱(themeAware)에 알리고,
+// 그런 앱이 화면에 있을 때는 상태 표시줄·내비게이션 바 색을 밝은 글자로 바꾼다(#device.app-dark).
+function isDarkTheme() {
+    return device.dataset.theme === "dark";
+}
+
+function sendThemeToFrame(frame) {
+    if (frame.contentWindow) frame.contentWindow.postMessage({ type: "oneui-theme", dark: isDarkTheme() }, "*");
+}
+
+function updateAppChrome() {
+    const active = activeAppId ? APP_DEFINITIONS[activeAppId] : null;
+    const dark = isDarkTheme() && device.classList.contains("app-running") && Boolean(active && active.themeAware);
+    device.classList.toggle("app-dark", dark);
+}
+
+function syncAppThemes() {
+    runningApps.forEach(instance => {
+        if (!APP_DEFINITIONS[instance.id].themeAware) return;
+        const frame = instance.element.querySelector("iframe");
+        if (frame) sendThemeToFrame(frame);
+    });
+    updateAppChrome();
+}
+
+new MutationObserver(records => {
+    if (records.some(record => record.attributeName === "data-theme")) syncAppThemes();
+    else updateAppChrome();
+}).observe(device, { attributes: true, attributeFilter: ["data-theme", "class"] });
