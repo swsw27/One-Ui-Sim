@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>One UI Sim - sim browser</title>
+<style>
+/* ===== sim browser =====
+   One UI 인터넷 앱과 다른 자체 디자인(시안: sim browser). 굵은 외곽선 + 어긋난 분홍 그림자.
+   라이트/다크 색은 변수로 분리하고, 배경 그라데이션은 JS 가 시간대에 맞춰 --bg 로 넣는다. */
+:root{
+  --line:#111;
+  --title:#000;
+  --input-bg:#fff; --input-text:#111; --caret:#111;
+  --btn-bg:#fff; --btn-icon:#111;
+  --shadow:#e682ff;
+  --type-bg:#b3b3b3; --type-text:#000;
+  --sheet-bg:linear-gradient(180deg,#5d7676 0%,#66806c 100%);
+  --sheet-title:#fff;
+  --bg:linear-gradient(180deg,#94b9ff 0%,#c9fadc 100%);
+  --ease:cubic-bezier(0.22,1,0.36,1);
+}
+:root[data-theme="dark"]{
+  --line:#f2f2f2;
+  --title:#fff;
+  --input-bg:#000; --input-text:#fff; --caret:#fff;
+  --btn-bg:#fff; --btn-icon:#000;
+  --shadow:#b04fd6;
+  --type-bg:#44444b; --type-text:#fff;
+  --sheet-bg:linear-gradient(180deg,#2a3236 0%,#262d2a 100%);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:var(--bg);color:var(--title);
+  font-family:"Pretendard Variable","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","Roboto",sans-serif;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+
+.stage{position:relative;width:100%;height:100%;overflow:hidden}
+.title{
+  position:absolute;left:18px;right:18px;top:52px;margin:0;
+  font-size:clamp(44px,15vw,64px);font-weight:700;letter-spacing:-0.05em;line-height:1.05;
+  color:var(--title);
+}
+
+/* 검색창 */
+.search-block{position:absolute;left:18px;right:18px;top:34%}
+.search-wrap{position:relative;margin-right:8px}
+.search-wrap::before{
+  content:"";position:absolute;inset:0;transform:translate(8px,8px);
+  background:var(--shadow);border:1.5px solid var(--line);border-radius:30px;
+}
+.search-box{
+  position:relative;display:grid;grid-template-columns:1fr 80px;height:60px;
+  background:var(--input-bg);border:2px solid var(--line);border-radius:30px;overflow:hidden;
+}
+.search-input{
+  min-width:0;height:100%;padding:0 18px;border:0;outline:0;background:transparent;
+  font:inherit;font-size:18px;color:var(--input-text);caret-color:var(--caret);
+}
+.search-btn{
+  display:grid;place-items:center;background:var(--btn-bg);border-left:2px solid var(--line);
+  transition:transform .15s var(--ease);
+}
+.search-btn:active{transform:scale(.94)}
+.search-btn svg{width:34px;height:34px;fill:none;stroke:var(--btn-icon);stroke-width:2;stroke-linecap:round}
+.search-wrap.shake{animation:shake .3s var(--ease)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
+
+/* 엔진 / 종류 버튼 */
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:18px 8px 0 0}
+.picker{
+  height:38px;border:2px solid var(--line);border-radius:19px;
+  font-size:20px;font-weight:800;letter-spacing:-0.03em;
+  transition:transform .15s var(--ease);
+}
+.picker:active{transform:scale(.96)}
+.picker[aria-expanded="true"]{box-shadow:0 0 0 3px var(--line)}
+.eng-google{background:linear-gradient(90deg,#4285f4 0%,#ea4335 33%,#fbbc05 66%,#34a853 100%);color:#000}
+.eng-naver{background:#03dd5e;color:#000}
+.eng-youtube{background:#ff0030;color:#fff}
+.eng-namu{background:linear-gradient(90deg,#00a495 0%,#27b573 100%);color:#fff}
+.type-btn{background:var(--type-bg);color:var(--type-text)}
+
+/* 하단 선택 시트: 스르르 올라오고, 다시 누르면 내려간다 */
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:16px 8px 62px;               /* 아래 58px: 하단 내비게이션 바가 시트 위를 덮는 높이 */
+  background:var(--sheet-bg);border-radius:44px 44px 0 0;
+  transform:translateY(105%);visibility:hidden;pointer-events:none;
+  transition:transform .42s var(--ease),visibility 0s linear .42s;
+}
+.sheet.open{transform:translateY(0);visibility:visible;pointer-events:auto;transition:transform .42s var(--ease),visibility 0s}
+.sheet h2{margin:0 0 8px;text-align:center;font-size:21px;font-weight:800;color:var(--sheet-title);letter-spacing:-0.03em}
+.sheet ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sheet-item{
+  display:block;width:100%;height:42px;border:2px solid #000;border-radius:10px;
+  font-size:22px;font-weight:800;letter-spacing:-0.03em;
+  transition:transform .15s var(--ease),opacity .2s ease;
+}
+.sheet-item:active:not(.disabled){transform:scale(.97)}
+.sheet-item.selected{box-shadow:0 0 0 3px #fff}
+.sheet-item.disabled{opacity:.3;cursor:not-allowed}
+.sheet-item.type{background:#b3b3b3;color:#000}
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1 class="title">sim browser</h1>
+
+  <div class="search-block">
+    <form id="search-form" class="search-wrap" role="search" autocomplete="off">
+      <div class="search-box">
+        <input id="query" class="search-input" type="text" inputmode="search" enterkeyhint="search"
+               aria-label="검색어" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="search-btn" type="submit" aria-label="검색">
+          <svg viewBox="0 0 36 36"><circle cx="15" cy="15" r="8.5"/><path d="M21.5 21.5 31 33"/></svg>
+        </button>
+      </div>
+    </form>
+    <div class="pickers">
+      <button id="engine-btn" class="picker eng-google" type="button" aria-haspopup="listbox" aria-expanded="false">google</button>
+      <button id="type-btn" class="picker type-btn" type="button" aria-haspopup="listbox" aria-expanded="false">전체검색</button>
+    </div>
+  </div>
+
+  <section id="sheet" class="sheet" aria-hidden="true">
+    <h2 id="sheet-title">검색 엔진</h2>
+    <ul id="sheet-list" role="listbox"></ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  // ---------- 검색 엔진 / 종류 규칙 (URL 형식은 여기 한 곳에서만 관리) ----------
+  const ENGINES = {
+    google: { label: "google", types: {
+      all:   q => `https://www.google.com/search?q=${q}`,
+      image: q => `https://www.google.com/search?q=${q}&udm=2`,
+      news:  q => `https://www.google.com/search?q=${q}&tbm=nws`,
+      video: q => `https://www.google.com/search?q=${q}&tbm=vid`
+    }},
+    naver: { label: "Naver", types: {
+      all:   q => `https://search.naver.com/search.naver?query=${q}`,
+      image: q => `https://search.naver.com/search.naver?where=image&query=${q}`,
+      news:  q => `https://search.naver.com/search.naver?where=news&query=${q}`,
+      video: q => `https://search.naver.com/search.naver?where=video&query=${q}`
+    }},
+    // 유튜브와 나무위키는 전체검색만 지원한다(나머지 종류는 흐리게 표시되고 선택되지 않는다).
+    youtube: { label: "Youtube", types: {
+      all: q => `https://www.youtube.com/results?search_query=${q}`
+    }},
+    namu: { label: "나무위키", types: {
+      all: q => `https://namu.wiki/Search?q=${q}`
+    }}
+  };
+  const ENGINE_ORDER = ["google", "naver", "youtube", "namu"];
+  const TYPES = [
+    { id: "all", label: "전체검색" },
+    { id: "image", label: "이미지검색" },
+    { id: "news", label: "뉴스검색" },
+    { id: "video", label: "동영상검색" }
+  ];
+
+  const state = { engine: "google", type: "all", sheet: null };
+
+  // 검색어가 비어 있으면 null. 호스트는 표 안의 고정값이라 입력으로 스킴/호스트를 바꿀 수 없다.
+  function buildUrl(engineId, typeId, rawQuery) {
+    const query = String(rawQuery || "").trim();
+    const engine = ENGINES[engineId];
+    if (!query || !engine) return null;
+    const build = engine.types[typeId] || engine.types.all;
+    return build(encodeURIComponent(query));
+  }
+
+  // ---------- 요소 ----------
+  const form = document.getElementById("search-form");
+  const input = document.getElementById("query");
+  const engineBtn = document.getElementById("engine-btn");
+  const typeBtn = document.getElementById("type-btn");
+  const sheet = document.getElementById("sheet");
+  const sheetTitle = document.getElementById("sheet-title");
+  const sheetList = document.getElementById("sheet-list");
+
+  function renderPickers() {
+    engineBtn.textContent = ENGINES[state.engine].label;
+    engineBtn.className = `picker eng-${state.engine}`;
+    typeBtn.textContent = TYPES.find(t => t.id === state.type).label;
+  }
+
+  // ---------- 하단 시트 ----------
+  function renderSheet(kind) {
+    sheetList.innerHTML = "";
+    if (kind === "engine") {
+      sheetTitle.textContent = "검색 엔진";
+      ENGINE_ORDER.forEach(id => {
+        const li = document.createElement("li");
+        const b = document.createElement("button");
+        b.type = "button"; b.dataset.engine = id; b.textContent = ENGINES[id].label;
+        b.className = `sheet-item eng-${id}${id === state.engine ? " selected" : ""}`;
+        b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(id === state.engine));
+        b.addEventListener("click", () => { selectEngine(id); closeSheet(); });
+        li.appendChild(b); sheetList.appendChild(li);
+      });
+    } else {
+      sheetTitle.textContent = "검색 종류";
+      TYPES.forEach(t => {
+        const supported = Boolean(ENGINES[state.engine].types[t.id]);
+        const li = document.createElement("li");
+        const b = document.createElement("button");
+        b.type = "button"; b.dataset.type = t.id; b.textContent = t.label;
+        b.className = `sheet-item type${t.id === state.type ? " selected" : ""}${supported ? "" : " disabled"}`;
+        b.setAttribute("role", "option"); b.setAttribute("aria-selected", String(t.id === state.type));
+        if (!supported) b.setAttribute("aria-disabled", "true");
+        b.addEventListener("click", () => {
+          if (!supported) return;            // 지원하지 않는 종류는 눌러도 아무 일도 없다.
+          state.type = t.id; renderPickers(); closeSheet();
+        });
+        li.appendChild(b); sheetList.appendChild(li);
+      });
+    }
+  }
+
+  function openSheet(kind) {
+    state.sheet = kind;
+    renderSheet(kind);
+    sheet.classList.add("open");
+    sheet.setAttribute("aria-hidden", "false");
+    engineBtn.setAttribute("aria-expanded", String(kind === "engine"));
+    typeBtn.setAttribute("aria-expanded", String(kind === "type"));
+  }
+  function closeSheet() {
+    state.sheet = null;
+    sheet.classList.remove("open");
+    sheet.setAttribute("aria-hidden", "true");
+    engineBtn.setAttribute("aria-expanded", "false");
+    typeBtn.setAttribute("aria-expanded", "false");
+  }
+  // 같은 버튼을 다시 누르면 내려가고, 다른 버튼을 누르면 내용만 바뀐다.
+  const togglePicker = kind => (state.sheet === kind ? closeSheet() : openSheet(kind));
+
+  function selectEngine(id) {
+    state.engine = id;
+    if (!ENGINES[id].types[state.type]) state.type = "all";   // 지원하지 않는 종류였다면 전체검색으로
+    renderPickers();
+  }
+
+  engineBtn.addEventListener("click", () => togglePicker("engine"));
+  typeBtn.addEventListener("click", () => togglePicker("type"));
+  document.addEventListener("pointerdown", e => {
+    if (state.sheet && !e.target.closest("#sheet, .pickers")) closeSheet();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && state.sheet) closeSheet(); });
+
+  // ---------- 검색 실행 (새 창) ----------
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const url = buildUrl(state.engine, state.type, input.value);
+    if (!url) {                                   // 빈 검색어: 입력란을 흔들고 포커스
+      form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+      input.focus();
+      return;
+    }
+    closeSheet();
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+
+  // ---------- 시간대별 배경 그라데이션 ----------
+  // [분(0~1439), 위 색, 아래 색]. 앞뒤 키프레임 사이를 선형 보간하고, 24시간을 순환한다.
+  const LIGHT_KEYS = [
+    [5 * 60,   "#b9a8ff", "#ffd6c9"],   // 새벽
+    [8 * 60,   "#8fc8ff", "#d4f7e6"],   // 아침
+    [12 * 60,  "#94b9ff", "#c9fadc"],   // 낮 (시안 색)
+    [17 * 60,  "#ffa78a", "#ffe0a8"],   // 해질녘
+    [19.5 * 60,"#8a7bd8", "#f3a6c8"],   // 노을
+    [22 * 60,  "#5d6fd6", "#a9b8f0"]    // 밤
+  ];
+  const DARK_KEYS = [
+    [5 * 60,   "#1d1840", "#3a2a52"],
+    [8 * 60,   "#14264a", "#1e4a5a"],
+    [12 * 60,  "#0f1d3d", "#123a44"],
+    [17 * 60,  "#2a1a3a", "#4a2a30"],
+    [19.5 * 60,"#1a1236", "#3a1f4a"],
+    [22 * 60,  "#0a0a1f", "#151538"]
+  ];
+  const BACKGROUND_REFRESH_MS = 60000;
+
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  const css = rgb => `rgb(${rgb.join(",")})`;
+
+  function applyBackground(minuteOfDay) {
+    const keys = document.documentElement.dataset.theme === "dark" ? DARK_KEYS : LIGHT_KEYS;
+    const m = ((minuteOfDay % 1440) + 1440) % 1440;
+    let i = keys.length - 1;                         // m 이 첫 키프레임보다 이르면 마지막(전날 밤)과 보간
+    for (let k = 0; k < keys.length; k++) if (keys[k][0] <= m) i = k;
+    const a = keys[i], b = keys[(i + 1) % keys.length];
+    const span = ((b[0] - a[0]) + 1440) % 1440 || 1440;
+    const t = (((m - a[0]) + 1440) % 1440) / span;
+    const top = css(mix(hex(a[1]), hex(b[1]), t));
+    const bottom = css(mix(hex(a[2]), hex(b[2]), t));
+    document.documentElement.style.setProperty("--bg", `linear-gradient(180deg, ${top} 0%, ${bottom} 100%)`);
+    return { top, bottom };
+  }
+  const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+  const refreshBackground = () => applyBackground(nowMinutes());
+
+  // ---------- 다크 모드 연동 (부모 One UI Sim 이 보내는 테마) ----------
+  window.addEventListener("message", e => {
+    if (e.source !== window.parent) return;
+    const data = e.data;
+    if (!data || data.type !== "oneui-theme") return;
+    document.documentElement.dataset.theme = data.dark ? "dark" : "light";
+    refreshBackground();
+  });
+
+  renderPickers();
+  refreshBackground();
+  setInterval(refreshBackground, BACKGROUND_REFRESH_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshBackground(); });
+
+  window.SimBrowser = { buildUrl, applyBackground, state, ENGINES };   // 테스트·디버깅용
+})();
+</script>
+</body>
+</html>

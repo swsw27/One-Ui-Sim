@@ -5,7 +5,8 @@ const APP_DEFINITIONS = {
     // v0.7.0: apps/ 폴더의 자체 앱. native: 화면 크기 그대로 표시(게임용 0.9배 축소 없음), themeAware: 시스템 다크 모드를 받음
     calculator: { name: "계산기", type: "iframe", url: "apps/calculator.html", native: true, themeAware: true },
     clock: { name: "시계", type: "placeholder" },
-    internet: { name: "인터넷", type: "placeholder" },
+    // v0.8.0: sim browser(자체 검색 화면). fullscreen: 하단 내비게이션 바 뒤까지 앱 배경이 이어짐
+    internet: { name: "인터넷", type: "iframe", url: "apps/internet.html", native: true, fullscreen: true, themeAware: true },
     games: {
         name: "술래잡기 with 미니게임",
         type: "iframe",
@@ -89,6 +90,7 @@ function openApp(appId) {
             const frame = document.createElement("iframe");
             frame.className = definition.native ? "game-frame native" : "game-frame";
             if (definition.native) frameWrap.classList.add("native");
+            if (definition.fullscreen) frameWrap.classList.add("full");
             if (definition.themeAware) frame.addEventListener("load", () => sendThemeToFrame(frame));
             frame.src = definition.url;
             frame.title = definition.name;
@@ -458,7 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v0.7.0 initialized");
+    console.log("One UI Sim v0.8.0 initialized");
 });
 
 
