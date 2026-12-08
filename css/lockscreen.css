@@ -45,3 +45,12 @@
     color: white;
     font-size: 23px;
 }
+
+/* v0.9.0: 잠금 해제 효과. 시계는 위로 밀려 올라가며 흐려지고, 잠금 화면 전체가 사라지면서 홈 화면이 드러난다. */
+#lock-screen.unlocking {
+    z-index: 60;                 /* 홈 화면 위에서 사라지도록 */
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.32s ease;
+}
+#lock-screen.unlocking .lock-shortcuts { opacity: 0; transition: opacity 0.2s ease; }

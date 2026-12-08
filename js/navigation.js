@@ -4,17 +4,31 @@ const homeScreen = document.getElementById("home-screen");
 const drawer = document.getElementById("app-drawer");
 const lockContent = lockScreen.querySelector(".lock-content");
 const UNLOCK_DISTANCE = 100;
+const UNLOCK_ANIMATION_MS = 320;      // v0.9.0: 시계가 흐려지며 밀려 올라가는 시간
+const UNLOCK_EXTRA_RISE = 120;        // 손을 뗀 뒤 시계가 더 올라가는 거리(px)
+const LOCK_DRAG_FADE = 0.85;          // 드래그 중 시계가 흐려지는 정도(해제 거리에서 1 - 0.85 만큼 남음)
 const DRAWER_SWIPE_DISTANCE = 70;
 
 function isLocked() {
-    return lockScreen.classList.contains("active");
+    // 해제 애니메이션이 진행되는 동안에는 이미 잠금이 풀린 것으로 본다(내비게이션 바, 패널 제스처가 바로 동작).
+    return lockScreen.classList.contains("active") && !lockScreen.classList.contains("unlocking");
 }
 
+// v0.9.0: 갤럭시처럼 시계가 흐려지면서 위로 밀려 나가고, 그 뒤로 홈 화면이 드러난다.
 function unlockDevice() {
-    resetLockContent();
-    lockScreen.classList.remove("active");
+    if (!isLocked()) return;
+    const currentOffset = parseFloat((/translate\([^,]+,\s*(-?[\d.]+)px\)/.exec(lockContent.style.transform) || [])[1]) || 0;
     homeScreen.classList.add("active");
     device.classList.remove("locked");
+    lockContent.style.transition = `transform ${UNLOCK_ANIMATION_MS}ms cubic-bezier(0.4, 0, 0.2, 1), opacity ${UNLOCK_ANIMATION_MS}ms ease`;
+    lockContent.style.transform = `translate(0px, ${currentOffset - UNLOCK_EXTRA_RISE}px)`;
+    lockContent.style.opacity = "0";
+    lockScreen.classList.add("unlocking");
+    setTimeout(() => {
+        lockScreen.classList.remove("active", "unlocking");
+        resetLockContent();
+        lockContent.style.transition = "none";     // 다음 잠금 때 바로 제자리에 보이도록
+    }, UNLOCK_ANIMATION_MS + 30);
 }
 
 // 서랍이 스와이프 방향으로 움직이는 거리(px). 위로 쓸면 아래에서 올라오고, 아래로 쓸면 위에서 내려온다. (v0.5.1)
@@ -73,11 +87,17 @@ function onBackButton() {
         return;
     }
     if (recentsScreen.classList.contains("active")) {
-        if (activeAppId) resumeApp(activeAppId);
+        if (activeAppId) resumeApp(activeAppId, true);   // 최근 앱에서 뒤로 → 보던 앱으로(복귀 대상은 유지)
         else returnHome();
         return;
     }
-    if (appScreen.classList.contains("active")) returnHome();
+    if (appScreen.classList.contains("active")) {
+        // v0.9.0: 앱 서랍에서 연 앱은 뒤로가기로 앱 서랍으로 돌아온다. (홈 버튼은 항상 홈)
+        const backToDrawer = appReturnTarget === "drawer";
+        appReturnTarget = "home";
+        returnHome();
+        if (backToDrawer) openDrawer();
+    }
 }
 
 document.getElementById("nav-recents").addEventListener("click", onRecentsButton);
@@ -129,7 +149,7 @@ lockScreen.addEventListener("pointermove", event => {
     const moveY = Math.min(0, dy);
     const progress = Math.min(1, Math.max(0, -dy) / UNLOCK_DISTANCE);
     lockContent.style.transform = `translate(${dx}px, ${moveY}px)`;
-    lockContent.style.opacity = String(1 - progress * 0.6);
+    lockContent.style.opacity = String(1 - progress * LOCK_DRAG_FADE);
 });
 
 function endLockDrag(event, allowUnlock) {

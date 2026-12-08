@@ -14,7 +14,9 @@ const SOUND_MODE_LABELS = { sound: "소리", vibrate: "진동", mute: "무음" }
 const QS_ICONS = {
     wifi: '<svg viewBox="0 0 24 24"><path d="M2.500 9.200a14 14 0 0 1 19 0"/><path d="M5.700 12.600a9.400 9.400 0 0 1 12.600 0"/><path d="M8.900 16a4.800 4.800 0 0 1 6.200 0"/><circle class="solid" cx="12" cy="19.200" r="1.400"/></svg>',
     bluetooth: '<svg viewBox="0 0 24 24"><path d="M7 7.500l10 9-5 4.500V3l5 4.500-10 9"/></svg>',
-    secure: '<svg viewBox="0 0 24 24"><rect x="5" y="9.500" width="14" height="10.500" rx="3"/><path d="M9 9.500V7.500a3 3 0 0 1 6 0v2"/><circle class="solid" cx="12" cy="14.800" r="1.300"/></svg>',
+    // v0.9.0: 화면 자동 회전 — 켜짐(회전 화살표)과 꺼짐(세로 고정, 잠긴 화면) 아이콘
+    rotateOn: '<svg viewBox="0 0 24 24"><path d="M4.500 12a7.500 7.500 0 0 1 12.800-5.300"/><path d="M17.500 3v4h-4"/><path d="M19.500 12a7.500 7.500 0 0 1-12.800 5.300"/><path d="M6.500 21v-4h4"/><rect x="9.500" y="8.500" width="5" height="7" rx="1" transform="rotate(35 12 12)"/></svg>',
+    rotateOff: '<svg viewBox="0 0 24 24"><rect x="6" y="3.500" width="12" height="17" rx="2.500"/><path d="M10.500 11V9.800a1.500 1.500 0 0 1 3 0V11"/><rect class="solid" x="9.500" y="11" width="5" height="4.500" rx="1"/></svg>',
     airplane: '<svg viewBox="0 0 24 24"><path class="solid" d="M21 15.500v-1.600l-7.500-4.700V4a1.500 1.500 0 0 0-3 0v5.200L3 13.900v1.600l7.500-2.200v4.300L8.500 19v1.500l3.500-1 3.500 1V19l-2-1.400v-4.300z"/></svg>',
     flashlight: '<svg viewBox="0 0 24 24"><path d="M8.500 3h7l-1 4.500h-5z"/><path d="M9.500 7.500V20a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1V7.500"/><path d="M12 11v2.500"/></svg>',
     nfc: '<svg viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="17" height="17" rx="3"/><path d="M8 16.500v-9l8 9v-9"/></svg>',
@@ -45,7 +47,7 @@ const QS_WIDE_TILES = [
     { id: "bluetooth", title: "블루투스", icon: "bluetooth", on: true }
 ];
 const QS_ROUND_TILES = [
-    { id: "secure", label: "보안 폴더", icon: "secure", on: false },
+    { id: "rotate", label: "화면 자동 회전", icon: "rotateOff", iconOn: "rotateOn", on: false },
     { id: "airplane", label: "비행기 모드", icon: "airplane", on: false },
     { id: "flashlight", label: "손전등", icon: "flashlight", on: false },
     { id: "nfc", label: "NFC", icon: "nfc", on: false },
@@ -100,11 +102,34 @@ const QuickSettings = (() => {
     }
 
     // ---------- 타일 ----------
-    function setTile(id, on) {
+    // 타일 하나의 켜짐/꺼짐을 화면에 반영한다(다른 타일에는 영향 없음).
+    function applyTile(id, on) {
         state.tiles[id] = on;
         const button = panelEl.querySelector(`[data-tile="${id}"]`);
         if (button) {
             button.setAttribute("aria-pressed", String(on));
+            const def = QS_ROUND_TILES.find(tile => tile.id === id);
+            if (def && def.iconOn) {                       // 켜짐/꺼짐에 따라 아이콘이 바뀌는 타일(화면 자동 회전)
+                button.innerHTML = iconSpan(on ? def.iconOn : def.icon);
+            }
+        }
+    }
+
+    // v0.9.0: 비행기 모드를 켜면 Wi-Fi와 블루투스가 꺼지고, 끄면 켜기 전 상태로 돌아온다.
+    // 비행기 모드 중에도 Wi-Fi/블루투스는 직접 다시 켤 수 있다(실제 갤럭시와 같음).
+    let beforeAirplane = null;
+    function setTile(id, on) {
+        applyTile(id, on);
+        if (id === "airplane") {
+            if (on) {
+                beforeAirplane = { wifi: state.tiles.wifi, bluetooth: state.tiles.bluetooth };
+                applyTile("wifi", false);
+                applyTile("bluetooth", false);
+            } else if (beforeAirplane) {
+                applyTile("wifi", beforeAirplane.wifi);
+                applyTile("bluetooth", beforeAirplane.bluetooth);
+                beforeAirplane = null;
+            }
         }
         renderStatusBar();
     }
@@ -132,7 +157,7 @@ const QuickSettings = (() => {
             button.dataset.tile = tile.id;
             button.setAttribute("aria-label", tile.label);
             button.setAttribute("aria-pressed", String(state.tiles[tile.id]));
-            button.innerHTML = iconSpan(tile.icon);
+            button.innerHTML = iconSpan(state.tiles[tile.id] && tile.iconOn ? tile.iconOn : tile.icon);
             button.addEventListener("click", () => setTile(tile.id, !state.tiles[tile.id]));
             round.appendChild(button);
         });

@@ -6,11 +6,20 @@ const APP_DEFINITIONS = {
     calculator: { name: "계산기", type: "iframe", url: "apps/calculator.html", native: true, themeAware: true },
     clock: { name: "시계", type: "placeholder" },
     // v0.8.0: sim browser(자체 검색 화면). fullscreen: 하단 내비게이션 바 뒤까지 앱 배경이 이어짐
-    internet: { name: "인터넷", type: "iframe", url: "apps/internet.html", native: true, fullscreen: true, themeAware: true },
+    // v0.9.0: 앱 이름을 "브라우저"로 변경 (내부 id 는 internet 그대로)
+    internet: { name: "브라우저", type: "iframe", url: "apps/internet.html", native: true, fullscreen: true, themeAware: true },
     games: {
         name: "술래잡기 with 미니게임",
         type: "iframe",
-        url: "https://tag-with-minigame.vercel.app/"
+        url: "https://tag-with-minigame.vercel.app/",
+        splash: "#3d3560"      // 최근 앱 미리보기를 가져올 수 없을 때 쓰는 배경색
+    },
+    // v0.9.0: 외부 주소를 iframe 으로 띄우는 앱 (술래잡기와 같은 방식)
+    rail: {
+        name: "정위치를 지나치기 전에",
+        type: "iframe",
+        url: "https://rail-driver-sim.vercel.app/",
+        splash: "#1b2733"
     }
 };
 
@@ -25,6 +34,8 @@ const backgroundList = document.getElementById("background-app-list");
 const runningApps = new Map();
 let activeAppId = null;
 let appSequence = 0;
+// v0.9.0: 마지막으로 앱을 연 곳. 서랍에서 연 앱은 뒤로가기를 누르면 홈이 아니라 앱 서랍으로 돌아간다.
+let appReturnTarget = "home";
 
 function showOnlyScreen(screen) {
     [lockScreen, homeScreen, appScreen, recentsScreen].forEach(item => {
@@ -63,10 +74,12 @@ function syncRepeatedAppIcons() {
     });
 }
 
-function openApp(appId) {
+function openApp(appId, options = {}) {
     const definition = APP_DEFINITIONS[appId];
     if (!definition) return;
 
+    captureForegroundSnapshot();                       // 지금 보던 앱의 마지막 화면을 최근 앱용으로 저장
+    if (!options.keepReturnTarget) appReturnTarget = drawer.classList.contains("open") ? "drawer" : "home";
     closeDrawer();
     let instance = runningApps.get(appId);
 
@@ -90,6 +103,7 @@ function openApp(appId) {
             const frame = document.createElement("iframe");
             frame.className = definition.native ? "game-frame native" : "game-frame";
             if (definition.native) frameWrap.classList.add("native");
+            else frameWrap.classList.add("framed");    // 축소 표시 앱은 상태 표시줄 아래에서 시작
             if (definition.fullscreen) frameWrap.classList.add("full");
             if (definition.themeAware) frame.addEventListener("load", () => sendThemeToFrame(frame));
             frame.src = definition.url;
@@ -131,6 +145,7 @@ function openApp(appId) {
 }
 
 function returnHome() {
+    captureForegroundSnapshot();
     closeDrawer();
     setBackgroundDialog(false);
     activeAppId = null;
@@ -140,6 +155,7 @@ function returnHome() {
 
 function showRecents() {
     if (isLocked()) return;
+    captureForegroundSnapshot();
     closeDrawer();
     renderRecents();
     showOnlyScreen(recentsScreen);
@@ -147,8 +163,8 @@ function showRecents() {
     layoutRecentCards();
 }
 
-function resumeApp(appId) {
-    if (runningApps.has(appId)) openApp(appId);
+function resumeApp(appId, keepReturnTarget = false) {
+    if (runningApps.has(appId)) openApp(appId, { keepReturnTarget });
 }
 
 function closeApp(appId) {
@@ -175,16 +191,85 @@ const backgroundButton = document.getElementById("background-apps-button");
 const CARD_CLOSE_DISTANCE = 90;   // 위로 이 거리(px) 이상 밀면 앱 종료
 const CARD_DRAG_THRESHOLD = 8;
 
+// v0.9.0: 최근 앱 미리보기는 앱이 마지막으로 보여 준 화면이다.
+//  - 임시 앱: 실제 화면을 복제
+//  - 같은 출처의 iframe 앱(계산기, 브라우저): 화면 DOM 을 복사해 스크립트 없이 정지된 상태로 표시
+//  - 다른 출처의 iframe 앱(술래잡기, 정위치를 지나치기 전에): 브라우저 보안상 화면을 읽을 수 없다.
+//    앱이 {type:"oneui-snapshot", image:"data:image/..."} 메시지로 보내 주면 그 이미지를 쓰고,
+//    아니면 아이콘 스플래시로 표시한다. (README 참고)
+function serializeFrameDocument(frame) {
+    try {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.documentElement || !doc.body || !doc.body.children.length) return null;
+        const clone = doc.documentElement.cloneNode(true);
+        clone.querySelectorAll("script").forEach(node => node.remove());
+        const inputs = doc.querySelectorAll("input, textarea");
+        clone.querySelectorAll("input, textarea").forEach((node, index) => {
+            if (inputs[index]) node.setAttribute("value", inputs[index].value);
+        });
+        const base = doc.createElement("base");
+        base.href = frame.src;
+        const head = clone.querySelector("head");
+        if (head) head.prepend(base);
+        return "<!doctype html>" + clone.outerHTML;
+    } catch (error) {
+        return null;      // 다른 출처이거나 아직 불러오는 중
+    }
+}
+
+function captureSnapshot(appId) {
+    const instance = runningApps.get(appId);
+    const frame = instance && instance.element.querySelector("iframe");
+    if (!frame) return;
+    const html = serializeFrameDocument(frame);
+    if (html) {
+        instance.snapshot = { srcdoc: html };
+        return;
+    }
+    try { frame.contentWindow.postMessage({ type: "oneui-snapshot-request" }, "*"); } catch (error) { /* 무시 */ }
+}
+
+function captureForegroundSnapshot() {
+    if (activeAppId && appScreen.classList.contains("active")) captureSnapshot(activeAppId);
+}
+
+window.addEventListener("message", event => {
+    const data = event.data;
+    if (!data || data.type !== "oneui-snapshot" || typeof data.image !== "string") return;
+    if (!/^data:image\/(png|jpeg|webp);base64,/.test(data.image)) return;
+    for (const instance of runningApps.values()) {
+        const frame = instance.element.querySelector("iframe");
+        if (frame && frame.contentWindow === event.source) {
+            instance.snapshot = { image: data.image };
+            if (recentsScreen.classList.contains("active")) renderRecents();
+            return;
+        }
+    }
+});
+
 function createSnapshot(app) {
     const snapshot = document.createElement("div");
     snapshot.className = "recent-snapshot";
+    const definition = APP_DEFINITIONS[app.id] || {};
     const page = app.element && app.element.querySelector(".app-placeholder");
     if (page) {
-        // 임시 앱은 실제 화면을 복제해 미리보기로 사용한다.
         snapshot.appendChild(page.cloneNode(true));
+    } else if (app.snapshot && app.snapshot.image) {
+        const image = document.createElement("img");
+        image.src = app.snapshot.image;
+        image.alt = "";
+        snapshot.appendChild(image);
+    } else if (app.snapshot && app.snapshot.srcdoc) {
+        if (definition.native && !definition.fullscreen) snapshot.classList.add("with-nav-gap");
+        const frame = document.createElement("iframe");
+        frame.setAttribute("sandbox", "");       // 스크립트 실행 없이 정지된 화면만 보여 준다.
+        frame.setAttribute("tabindex", "-1");
+        frame.setAttribute("aria-hidden", "true");
+        frame.srcdoc = app.snapshot.srcdoc;
+        snapshot.appendChild(frame);
     } else {
-        // iframe 앱은 다시 불러오지 않도록 아이콘 스플래시로 표시한다.
         snapshot.classList.add("is-splash");
+        if (definition.splash) snapshot.style.background = definition.splash;
         const icon = createAppIcon(app.id);
         if (icon) snapshot.appendChild(icon);
     }
@@ -460,7 +545,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v0.8.0 initialized");
+    console.log("One UI Sim v0.9.0 initialized");
 });
 
 
