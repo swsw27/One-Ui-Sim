@@ -119,3 +119,23 @@ index.html을 웹 서버 또는 정적 호스팅 환경에서 열어 테스트�
 - 내비게이션 홈 버튼: 원 → 둥근 네모
 - "인터넷" 앱 이름을 "브라우저"로 변경(내부 id 는 internet 그대로)
 - 앱 서랍에서 연 앱은 뒤로가기를 누르면 앱 서랍으로 돌아옴. 홈 버튼은 항상 홈. 홈 화면 아이콘으로 연 앱은 뒤로가기 시 홈
+
+
+[v1.0.0-beta1 업데이트] PWA (설치형 웹 앱)
+- 설치: manifest.webmanifest(이름 "One UI Sim", standalone, 세로 고정, 아이콘 192/512 + maskable), iOS용 apple-touch-icon 추가
+  · Android Chrome/Edge: 주소창 메뉴의 "앱 설치"(또는 "홈 화면에 추가")로 설치. 설치하면 주소창 없이 전체 화면으로 열림
+  · iPhone Safari: 공유 버튼 → "홈 화면에 추가". 자동 설치 안내 버튼은 없음
+- 오프라인: sw.js 가 시뮬레이터 파일(HTML, CSS, JS, apps/, icons/)을 캐시. 한 번 열어 두면 네트워크가 없어도 열리고 계산기·브라우저 앱이 동작
+  · 같은 출처의 파일은 "캐시를 먼저 보여 주고 뒤에서 새로 받아 갱신"(stale-while-revalidate). 파일을 바꿨다면 다음 방문에 새 파일이 적용됨
+  · 술래잡기·정위치를 지나치기 전에 등 외부 주소 iframe 은 서비스 워커가 가로채지 않음(오프라인에서는 열리지 않음)
+- 업데이트 방법: 파일을 바꾸면 sw.js 의 CACHE_VERSION("one-ui-sim-v1.0.0-beta1")을 올려야 캐시가 새 버전으로 바뀜
+- 제약: 서비스 워커는 HTTPS 또는 localhost 에서만 동작. 배포 주소(Vercel)는 HTTPS라 그대로 동작
+- 신규 파일: manifest.webmanifest, sw.js, js/pwa.js, icons/ (icon-192, icon-512, icon-maskable-512, apple-touch-icon, icon.svg 원본)
+- 테스트: PWA-01~04 (매니페스트, 캐시, 오프라인 재실행, 외부 주소 비가로채기)
+
+
+[v1.0.0-beta1] 첫 공개 베타
+- 여기까지의 기능(v0.1~v0.10.0)을 1.0.0 후보로 묶은 버전입니다. 정식 1.0.0 전에 실기기 확인을 거칩니다.
+- 구현된 앱: 계산기, 브라우저(sim browser), 술래잡기, 정위치를 지나치기 전에
+- 자리표시자 앱(빈 화면): 전화, 설정, 갤러리, 시계
+- 버전 표기: main.js 로그, sw.js CACHE_VERSION("one-ui-sim-v1.0.0-beta1"), 이 파일
