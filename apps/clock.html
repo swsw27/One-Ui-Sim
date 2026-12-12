@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>시계</title>
+<style>
+:root{
+  --bg-top:#d9d5f7;
+  --bg-bottom:#ecebfc;
+  --ink:#1d1b33;
+  --ink-soft:#6c6990;
+  --accent:#6361e0;
+  --accent-soft:rgba(99,97,224,.16);
+  --glass:rgba(255,255,255,.5);
+  --glass-strong:rgba(255,255,255,.85);
+  --tick:rgba(60,56,120,.28);
+  --tick-on:#6361e0;
+  --danger:#e0475e;
+  --danger-soft:rgba(224,71,94,.16);
+  --dock-shadow:0 8px 24px rgba(60,56,120,.16);
+  --sb-card:rgba(255,255,255,.62);
+  --sb-surface:rgba(255,255,255,.6);
+  --sb-seg:rgba(255,255,255,.55);
+  --sb-on:#ffffff;
+  --sb-on-ink:#1d1b33;
+  --sb-switch-off:#c8c5e4;
+  --sb-primary-ink:#ffffff;
+  --sb-divider:rgba(60,56,120,.12);
+  --sb-menu:#ffffff;
+  --sb-track:rgba(60,56,120,.2);
+  --sb-dot:rgba(60,56,120,.45);
+  --sb-thumb:#ffffff;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg-top:#1a1930;
+    --bg-bottom:#29284a;
+    --ink:#f2f1ff;
+    --ink-soft:#aaa7d0;
+    --accent:#aeabff;
+    --accent-soft:rgba(174,171,255,.2);
+    --glass:rgba(255,255,255,.1);
+    --glass-strong:rgba(255,255,255,.2);
+    --tick:rgba(200,198,255,.22);
+    --tick-on:#aeabff;
+    --danger:#ff7b8f;
+    --danger-soft:rgba(255,123,143,.22);
+    --dock-shadow:0 8px 24px rgba(0,0,0,.4);
+    --sb-card:rgba(44,42,78,.8);
+    --sb-surface:rgba(255,255,255,.08);
+    --sb-seg:rgba(255,255,255,.06);
+    --sb-on:rgba(174,171,255,.3);
+    --sb-on-ink:#ffffff;
+    --sb-switch-off:#4a4870;
+    --sb-primary-ink:#1a1930;
+    --sb-divider:rgba(255,255,255,.1);
+    --sb-menu:#2a2944;
+    --sb-track:#58586a;
+    --sb-dot:#8a8a9a;
+    --sb-thumb:#000000;
+    color-scheme:dark;
+  }
+}
+
+:root[data-theme="dark"]{
+    --bg-top:#1a1930;
+    --bg-bottom:#29284a;
+    --ink:#f2f1ff;
+    --ink-soft:#aaa7d0;
+    --accent:#aeabff;
+    --accent-soft:rgba(174,171,255,.2);
+    --glass:rgba(255,255,255,.1);
+    --glass-strong:rgba(255,255,255,.2);
+    --tick:rgba(200,198,255,.22);
+    --tick-on:#aeabff;
+    --danger:#ff7b8f;
+    --danger-soft:rgba(255,123,143,.22);
+    --dock-shadow:0 8px 24px rgba(0,0,0,.4);
+    --sb-card:rgba(44,42,78,.8);
+    --sb-surface:rgba(255,255,255,.08);
+    --sb-seg:rgba(255,255,255,.06);
+    --sb-on:rgba(174,171,255,.3);
+    --sb-on-ink:#ffffff;
+    --sb-switch-off:#4a4870;
+    --sb-primary-ink:#1a1930;
+    --sb-divider:rgba(255,255,255,.1);
+    --sb-menu:#2a2944;
+    --sb-track:#58586a;
+    --sb-dot:#8a8a9a;
+    --sb-thumb:#000000;
+    color-scheme:dark;
+  }
+
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{
+  font-family:"SamsungOne","Samsung Sans","Pretendard","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink);
+  background:linear-gradient(180deg,var(--bg-top) 0%,var(--bg-bottom) 100%);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,.col:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.app{position:relative;height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+
+.topbar{height:60px;flex-shrink:0;display:flex;justify-content:flex-end;align-items:center;padding:0 10px}
+.icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+
+.view{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding-bottom:104px}
+.panel{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center}
+.panel.empty{justify-content:center}
+.unimpl{font-size:16px;line-height:1.5;color:var(--ink-soft);text-align:center;padding:0 32px}
+
+/* 다이얼 */
+.dial-wrap{position:relative;width:min(78vw,300px);aspect-ratio:1/1;margin-top:28px;flex-shrink:0}
+.dial-wrap > svg{width:100%;height:100%;display:block;overflow:visible}
+.dial-face{fill:var(--glass)}
+.tick{stroke:var(--tick);stroke-width:2;stroke-linecap:round}
+.tick.major{stroke-width:3}
+.tick.on{stroke:var(--tick-on)}
+.hand-line{stroke:var(--tick-on);stroke-width:2.5;stroke-linecap:round}
+.hand-dot{fill:var(--tick-on)}
+.dial-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+
+.sw-time{font-size:32px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.run-label{font-size:16px;color:var(--ink-soft);margin-bottom:4px}
+.run-time{font-size:52px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.run-end{margin-top:10px;font-size:16px;color:var(--ink-soft);display:flex;align-items:center;gap:6px}
+.bell{width:16px;height:16px;flex-shrink:0}
+
+/* 스톱워치 구간 기록 */
+.laps{list-style:none;flex:1;min-height:0;width:calc(100% - 72px);margin-top:18px;overflow-y:auto;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink-soft);scrollbar-width:none}
+.laps::-webkit-scrollbar{display:none}
+.laps li{display:flex;justify-content:space-between;padding:9px 0}
+.laps li:first-child{color:var(--ink)}
+
+/* 타이머 설정 */
+.timer-setup{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;padding-top:36px}
+.picker{display:flex;align-items:flex-start;justify-content:center}
+.col-wrap{display:flex;flex-direction:column;align-items:center;width:92px}
+.unit{height:28px;line-height:28px;font-size:14px;color:var(--ink-soft)}
+.col{position:relative;width:100%;height:184px;overflow:hidden;touch-action:none;cursor:ns-resize;border-radius:16px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 22%,#000 78%,transparent 100%)}
+.v{position:absolute;left:0;top:0;width:100%;height:64px;display:flex;align-items:center;justify-content:center;line-height:1;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink);will-change:transform}
+.colon{width:16px;height:184px;margin-top:28px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:500;line-height:1}
+
+.presets{display:flex;gap:10px;width:100%;padding:0 20px 4px;margin-top:36px;overflow-x:auto;scrollbar-width:none}
+.presets::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:10px 16px;border-radius:999px;background:var(--glass-strong);border:1.5px solid transparent;font-size:15px;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+
+/* 하단 버튼 */
+.controls{width:100%;height:112px;flex-shrink:0;margin-top:auto;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;padding:0 44px}
+.controls.single{justify-content:center}
+.text-btn{min-width:64px;padding:12px 8px;font-size:16px;color:var(--ink-soft);text-align:left}
+.round-btn{width:84px;height:84px;flex-shrink:0;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:17px;font-weight:600;transition:background .2s,color .2s}
+.round-btn.stop{background:var(--danger-soft);color:var(--danger)}
+
+/* 하단 플로팅 바 */
+.dock{position:absolute;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:var(--dock-shadow);z-index:2}
+.dock-btn{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--ink-soft);transition:background .2s,color .2s}
+.dock-btn svg{width:24px;height:24px}
+.dock-btn[aria-selected="true"]{background:var(--glass-strong);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .panel.standby-panel{align-items:stretch;justify-content:flex-start;overflow-y:auto;padding:14px 14px 0;scrollbar-width:none}
+    .panel.standby-panel::-webkit-scrollbar{display:none}
+    .font-system{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif}
+      /* ===== 스탠바이 (One UI 스타일) ===== */
+    .hidden{display:none !important}
+    .sb-root{width:100%;display:flex;flex-direction:column;gap:14px;padding:4px 2px 120px;color:var(--ink)}
+    .sb-card{background:var(--sb-card);border-radius:24px;padding:18px;box-shadow:0 6px 20px rgba(60,56,120,.10);display:flex;flex-direction:column;gap:16px}
+    .sb-head{display:flex;align-items:center;gap:12px}
+    .sb-icon{width:40px;height:40px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex-shrink:0}
+    .sb-icon svg{width:22px;height:22px}
+    .sb-title{flex:1;min-width:0}
+    .sb-title h2{font-size:18px;font-weight:700}
+    .sb-title p{font-size:12px;color:var(--ink-soft);margin-top:2px}
+    .sb-ghost{padding:8px 14px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600}
+    .sb-preview{position:relative;height:168px;border-radius:22px;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .sb-badge{position:absolute;top:12px;left:12px;font-size:11px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#cfcde8}
+    .sb-preview-inner{display:flex;flex-direction:column;align-items:center;transition:opacity .2s}
+    .sb-date{font-size:13px;font-weight:500;margin-bottom:6px;opacity:.8}
+    .sb-clock-row{display:flex;align-items:baseline;justify-content:center;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .sb-clock-row.pv-sm{font-size:2.6rem}
+    .sb-clock-row.pv-md{font-size:3.2rem}
+    .sb-clock-row.pv-lg{font-size:3.8rem}
+    .sb-clock-row.pv-inline.pv-sm{font-size:2rem}
+    .sb-clock-row.pv-inline.pv-md{font-size:2.4rem}
+    .sb-clock-row.pv-inline.pv-lg{font-size:2.9rem}
+    .sb-ampm{font-size:.22em;font-weight:600;margin-right:.3em;opacity:.85;letter-spacing:.04em}
+    .sb-small{font-size:.38em;font-weight:500;margin-left:.3em;opacity:.8}
+    .sb-inline{display:inline-flex;align-items:baseline}
+    .colon-char{display:inline-block;transition:opacity .25s ease-in-out;margin:0 .02em}
+    .sb-primary{width:100%;height:56px;border-radius:18px;background:var(--accent);color:var(--sb-primary-ink);font-size:16px;font-weight:700;box-shadow:0 6px 16px rgba(99,97,224,.3);transition:transform .15s}
+    .sb-primary:active{transform:scale(.99)}
+    .sb-note{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:-6px}
+    .sb-card-head{display:flex;justify-content:space-between;align-items:center}
+    .sb-card-head h3{font-size:16px;font-weight:700}
+    .sb-saved{font-size:12px;color:var(--ink-soft);transition:opacity .3s}
+    .sb-group{display:flex;flex-direction:column;gap:8px}
+    .sb-label{font-size:13px;font-weight:600;color:var(--ink-soft)}
+    .sb-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .sb-value{font-size:13px;font-weight:600;color:var(--ink)}
+    .sb-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:16px;background:var(--sb-seg)}
+    .sb-seg button{height:38px;border-radius:12px;font-size:13px;font-weight:500;color:var(--ink-soft);transition:background .2s,color .2s}
+    .sb-seg button.on{background:var(--sb-on);color:var(--sb-on-ink);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .sb-fonts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .font-btn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:16px;background:var(--sb-surface);border:2px solid transparent;text-align:left;transition:border-color .2s}
+    .font-btn.wide{grid-column:span 2}
+    .font-btn.on{border-color:var(--accent)}
+    .font-btn:disabled{opacity:.4;cursor:not-allowed}
+    .font-btn small{font-size:11px;color:var(--ink-soft)}
+    .sb-sample{font-size:22px;color:var(--ink);line-height:1.1;font-variant-numeric:tabular-nums}
+    .sb-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+    .color-preset-btn{width:36px;height:36px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:transform .15s}
+    .color-preset-btn:hover{transform:scale(1.08)}
+    .color-preset-btn.on{outline:2px solid var(--accent);outline-offset:3px}
+    .sb-picker{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--sb-surface);font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}
+    .sb-picker input{width:26px;height:26px;border:0;border-radius:50%;background:none;padding:0;cursor:pointer}
+    .sb-picker input::-webkit-color-swatch-wrapper{padding:0}
+    .sb-picker input::-webkit-color-swatch{border:0;border-radius:50%}
+    .sb-range{width:100%;accent-color:#6361e0;height:28px}
+    .sb-listcard{padding:0;gap:0;overflow:hidden}
+    .sb-list{display:flex;flex-direction:column}
+    .sb-toggle{position:relative;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 18px;background:transparent}
+    .sb-toggle > div:first-child{flex:1;min-width:0}
+    .sb-toggle + .sb-toggle::before{content:"";position:absolute;top:0;left:18px;right:0;height:1px;background:var(--sb-divider)}
+    .sb-toggle b{display:block;font-size:17px;font-weight:700;color:var(--ink);line-height:1.3}
+    .sb-toggle small{display:block;margin-top:4px;font-size:13px;line-height:1.4;color:var(--ink-soft)}
+    .sb-toggle.disabled{opacity:.45;pointer-events:none}
+    .sb-switch{position:relative;width:51px;height:31px;border-radius:999px;background:var(--sb-switch-off);flex-shrink:0;transition:background .2s}
+    .sb-switch span{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .2s}
+    .sb-switch.on{background:#3478f6}
+    .sb-switch.on span{transform:translateX(20px)}
+    .sb-overlay{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;cursor:pointer;touch-action:manipulation;overflow:hidden}
+    .sb-standby-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;padding:0 16px;transition:transform 1s ease-in-out}
+    .sb-standby-date{font-size:clamp(1rem,3vw,1.9rem);font-weight:500;margin-bottom:12px;opacity:.8}
+    .sb-standby-clock{display:flex;align-items:baseline;justify-content:center;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .sb-hint{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:999px;background:rgba(40,40,40,.75);color:#c8c8c8;font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 1s}
+    .sb-hint.show{opacity:.95}
+    .standby-clock-sm{font-size:clamp(3.6rem,16vw,15rem)}
+    .standby-clock-md{font-size:clamp(4.8rem,21vw,21rem)}
+    .standby-clock-lg{font-size:clamp(5.8rem,25.5vw,26rem)}
+    .standby-clock-sm.has-inline-sec{font-size:clamp(2.8rem,12.2vw,11.5rem)}
+    .standby-clock-md.has-inline-sec{font-size:clamp(3.5rem,15.2vw,15rem)}
+    .standby-clock-lg.has-inline-sec{font-size:clamp(4.1rem,18vw,18.5rem)}
+    .sb-standby-clock .sb-small{font-size:.35em;margin-left:.5em}
+      .sb-menucard{padding:0;gap:0;overflow:visible}
+    .sb-row-wrap{position:relative}
+    .sb-row-wrap + .sb-row-wrap::before{content:"";position:absolute;top:0;left:18px;right:0;height:1px;background:var(--sb-divider)}
+    .sb-row-btn{display:block;width:100%;padding:16px 18px;text-align:left}
+    .sb-row-text{display:block}
+    .sb-row-text b{display:block;font-size:17px;font-weight:700;color:var(--ink);line-height:1.3}
+    .sb-blue{display:block;margin-top:4px;font-size:15px;font-weight:700;color:#3478f6}
+    .sb-menu{position:absolute;top:8px;left:12px;width:62%;min-width:220px;z-index:10;border-radius:22px;background:var(--sb-menu);box-shadow:0 12px 32px rgba(0,0,0,.28);padding:8px 0;overflow:hidden}
+    .sb-menu-item{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 20px;font-size:16px;font-weight:600;color:var(--ink);text-align:left}
+    .sb-menu-item.on{color:#3478f6;font-weight:700}
+    .sb-check{width:20px;height:20px;opacity:0;flex-shrink:0}
+    .sb-menu-item.on .sb-check{opacity:1}
+      /* ----- 메뉴 펼침/접힘 애니메이션 ----- */
+    @keyframes sbMenuIn{from{opacity:0;transform:scale(.86,.4)}to{opacity:1;transform:none}}
+    @keyframes sbMenuOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.9,.45)}}
+    @keyframes sbItemIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+    @keyframes sbPick{0%{background:transparent}35%{background:rgba(52,120,246,.2)}100%{background:transparent}}
+    @keyframes sbCheck{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+    @keyframes sbValueIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .sb-row-btn{transition:background .2s}
+    .sb-row-btn:active{background:rgba(127,127,160,.16)}
+    .sb-menu{transform-origin:top left}
+    .sb-menu.opening{animation:sbMenuIn .26s cubic-bezier(.2,.8,.2,1) both}
+    .sb-menu.closing{animation:sbMenuOut .18s ease-in both}
+    .sb-menu.opening .sb-menu-item{animation:sbItemIn .22s ease-out both}
+    .sb-menu.opening .sb-menu-item:nth-child(2){animation-delay:.05s}
+    .sb-menu.opening .sb-menu-item:nth-child(3){animation-delay:.1s}
+    .sb-menu-item.picked{animation:sbPick .35s ease}
+    .sb-menu-item.on .sb-check{animation:sbCheck .25s cubic-bezier(.2,.8,.2,1) both}
+    .sb-blue.swap{animation:sbValueIn .25s ease both}
+    @media (prefers-reduced-motion:reduce){
+      .sb-menu,.sb-menu-item,.sb-check,.sb-blue,.sb-row-btn{animation:none !important;transition:none !important}
+    }
+    /* ----- 시계 크기 슬라이더 ----- */
+    .sb-size{gap:14px}
+    .sb-size-title{font-size:17px;font-weight:700;color:var(--ink);line-height:1.3}
+    .sb-stepper{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent;cursor:pointer;accent-color:#3478f6}
+    .sb-stepper:focus{outline:none}
+    .sb-stepper:focus-visible{outline:2px solid #3478f6;outline-offset:4px;border-radius:999px}
+    .sb-stepper::-webkit-slider-runnable-track{height:14px;border-radius:999px;background:radial-gradient(circle 5px at 12px 50%,var(--sb-dot) 98%,transparent),radial-gradient(circle 5px at calc(100% - 12px) 50%,var(--sb-dot) 98%,transparent),var(--sb-track)}
+    .sb-stepper::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;margin-top:-6px;border-radius:50%;background:var(--sb-thumb);border:3px solid #3478f6;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+    .sb-stepper::-moz-range-track{height:14px;border-radius:999px;background:radial-gradient(circle 5px at 12px 50%,var(--sb-dot) 98%,transparent),radial-gradient(circle 5px at calc(100% - 12px) 50%,var(--sb-dot) 98%,transparent),var(--sb-track)}
+    .sb-stepper::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--sb-thumb);border:3px solid #3478f6;box-sizing:border-box}
+  </style>
+
+  <!-- Tailwind CSS CDN 로드 -->
+  
+  <!-- Google Fonts: 커스텀 폰트 4종(Inter, Share Tech Mono, Outfit, Space Grotesk) 로드 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  
+  
+
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn" type="button" aria-label="더보기">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+    </button>
+  </header>
+
+  <main class="view">
+    <!-- 알람 (미구현) -->
+    <section class="panel empty" id="panel-alarm" hidden>
+      <p class="unimpl">알람 기능은 아직 구현되지 않았습니다.</p>
+    </section>
+
+    <!-- 세계시각 (미구현) -->
+    <section class="panel empty" id="panel-world" hidden>
+      <p class="unimpl">세계시각 기능은 아직 구현되지 않았습니다.</p>
+    </section>
+
+    <!-- 스톱워치 -->
+    <section class="panel" id="panel-stopwatch" hidden>
+      <div class="dial-wrap">
+        <svg id="swDial" viewBox="0 0 320 320" aria-hidden="true"></svg>
+        <div class="dial-center"><p class="sw-time" id="swTime">00:00.00</p></div>
+      </div>
+      <ol class="laps" id="swLaps"></ol>
+      <div class="controls">
+        <button class="text-btn" id="swLeft" type="button">초기화</button>
+        <button class="round-btn" id="swRight" type="button">시작</button>
+      </div>
+    </section>
+
+    <!-- 타이머 -->
+    <section class="panel" id="panel-timer" hidden>
+      <div class="timer-setup" id="timerSetup">
+        <div class="picker">
+          <div class="col-wrap" data-key="h">
+            <span class="unit">시간</span>
+            <div class="col" tabindex="0" aria-label="시간"></div>
+          </div>
+          <div class="colon" aria-hidden="true">:</div>
+          <div class="col-wrap" data-key="m">
+            <span class="unit">분</span>
+            <div class="col" tabindex="0" aria-label="분"></div>
+          </div>
+          <div class="colon" aria-hidden="true">:</div>
+          <div class="col-wrap" data-key="s">
+            <span class="unit">초</span>
+            <div class="col" tabindex="0" aria-label="초"></div>
+          </div>
+        </div>
+        <div class="presets" id="presets"></div>
+      </div>
+
+      <div class="dial-wrap" id="timerRun" hidden>
+        <svg id="timerDial" viewBox="0 0 320 320" aria-hidden="true"></svg>
+        <div class="dial-center">
+          <p class="run-label" id="runLabel"></p>
+          <p class="run-time" id="runTime">00:00</p>
+          <p class="run-end" id="runEnd"></p>
+        </div>
+      </div>
+
+      <div class="controls single" id="timerControls">
+        <button class="text-btn" id="tLeft" type="button" hidden>취소</button>
+        <button class="round-btn" id="tRight" type="button">시작</button>
+      </div>
+    </section>
+    <!-- 스탠바이 모드 (ONE UI Sim 단독 기능) -->
+    <section class="panel standby-panel" id="panel-standby" hidden>
+      <div id="launcher-view" class="sb-root">
+
+        <div class="sb-card">
+          <div class="sb-head">
+            <div class="sb-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+            </div>
+            <div class="sb-title">
+              <h2>스탠바이</h2>
+              <p>나만의 블랙 디지털 시계</p>
+            </div>
+            <button id="reset-settings-btn" type="button" class="sb-ghost" title="모든 설정을 기본값으로 되돌립니다">초기화</button>
+          </div>
+
+          <div class="sb-preview">
+            <span class="sb-badge">미리보기</span>
+            <div id="preview-clock-wrapper" class="sb-preview-inner">
+              <div id="preview-date" class="sb-date hidden"></div>
+              <div class="sb-clock-row">
+                <span id="preview-ampm" class="sb-ampm hidden"></span>
+                <span id="preview-hours">00</span>
+                <span id="preview-colon" class="colon-char">:</span>
+                <span id="preview-minutes">00</span>
+                <span id="preview-sec-inline-wrap" class="sb-inline hidden">
+                  <span id="preview-colon-sec" class="colon-char">:</span>
+                  <span id="preview-seconds-inline">00</span>
+                </span>
+                <span id="preview-seconds-small" class="sb-small hidden">00</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="start-standby-btn" type="button" class="sb-primary">스탠바이 시작</button>
+          <p class="sb-note">화면을 두 번 클릭(더블클릭)하면 나갈 수 있습니다.</p>
+        </div>
+
+        <div class="sb-card sb-menucard">
+          <div class="sb-row-wrap">
+            <button type="button" id="row-time-format" class="sb-row-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="sb-row-text"><b>시간 형식</b><span id="time-format-value" class="sb-blue">24시간제</span></span>
+            </button>
+            <div id="menu-time-format" class="sb-menu hidden" role="listbox">
+              <button type="button" class="sb-menu-item" role="option" data-time-format="24"><span>24시간제</span><svg class="sb-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+              <button type="button" class="sb-menu-item" role="option" data-time-format="12"><span>12시간제</span><svg class="sb-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+            </div>
+          </div>
+          <div class="sb-row-wrap">
+            <button type="button" id="row-seconds" class="sb-row-btn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="sb-row-text"><b>초(Seconds) 표시</b><span id="seconds-value" class="sb-blue">끄기</span></span>
+            </button>
+            <div id="menu-seconds" class="sb-menu hidden" role="listbox">
+              <button type="button" class="sb-menu-item" role="option" data-seconds-mode="off"><span>끄기</span><svg class="sb-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+              <button type="button" class="sb-menu-item" role="option" data-seconds-mode="inline"><span>함께 표시</span><svg class="sb-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+              <button type="button" class="sb-menu-item" role="option" data-seconds-mode="small"><span>작게 표시</span><svg class="sb-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sb-card">
+          <div class="sb-card-head">
+            <h3>시계 설정</h3>
+            <span id="save-status-badge" class="sb-saved">자동 저장됨</span>
+          </div>
+
+          <div class="sb-group">
+            <span class="sb-label">글꼴 스타일</span>
+            <div class="sb-fonts">
+              <button type="button" data-font="sans" class="font-btn">
+                <span class="sb-sample">12:34</span><small>모던 산세리프</small>
+              </button>
+              <button type="button" data-font="digital" class="font-btn">
+                <span class="sb-sample">12:34</span><small>디지털 감성</small>
+              </button>
+              <button type="button" data-font="round" class="font-btn">
+                <span class="sb-sample">12:34</span><small>라운드 모던</small>
+              </button>
+              <button type="button" data-font="slim" class="font-btn">
+                <span class="sb-sample">12:34</span><small>슬림 &amp; 미니멀</small>
+              </button>
+              <button type="button" data-font="system" class="font-btn wide">
+                <span class="sb-sample">12:34</span><small>기본 글꼴 (항상 사용 가능)</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="sb-group">
+            <div class="sb-row">
+              <span class="sb-label">시계 색상</span>
+              <span id="color-label-text" class="sb-value">퓨어 화이트</span>
+            </div>
+            <div class="sb-swatches">
+              <button type="button" class="color-preset-btn" data-color="#FFFFFF" data-color-name="퓨어 화이트" style="--c:#FFFFFF" aria-label="퓨어 화이트"></button>
+              <button type="button" class="color-preset-btn" data-color="#FF9F0A" data-color-name="나이트 앰버" style="--c:#FF9F0A" aria-label="나이트 앰버"></button>
+              <button type="button" class="color-preset-btn" data-color="#FF453A" data-color-name="레드 나이트" style="--c:#FF453A" aria-label="레드 나이트"></button>
+              <button type="button" class="color-preset-btn" data-color="#30D158" data-color-name="소프트 민트" style="--c:#30D158" aria-label="소프트 민트"></button>
+              <button type="button" class="color-preset-btn" data-color="#64D2FF" data-color-name="아이스 블루" style="--c:#64D2FF" aria-label="아이스 블루"></button>
+              <label class="sb-picker">
+                <input id="custom-color-picker" type="color" value="#FFFFFF" />
+                <span>직접 선택</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sb-group sb-size">
+            <span class="sb-size-title">시계 크기</span>
+            <input id="scale-slider" class="sb-stepper" type="range" min="0" max="2" step="1" value="2" aria-label="시계 크기 (작게, 보통, 크게)" />
+          </div>
+
+          <div class="sb-group">
+            <div class="sb-row">
+              <label class="sb-label" for="brightness-slider">시계 밝기 (야간 눈부심 방지)</label>
+              <span id="brightness-value" class="sb-value">100%</span>
+            </div>
+            <input id="brightness-slider" class="sb-range" type="range" min="20" max="100" step="5" value="100" />
+          </div>
+
+        </div>
+
+        <div class="sb-card sb-listcard">
+          <div class="sb-list">
+            <div class="sb-toggle" id="ampm-toggle-row">
+              <div><b>오전 오후 표시</b><small>시계 좌측에 PM/AM 을 표시합니다.</small></div>
+              <button type="button" id="toggle-ampm" class="sb-switch" role="switch" aria-checked="true"><span></span></button>
+            </div>
+            <div class="sb-toggle">
+              <div><b>날짜 및 요일 표시</b><small>시계 상단에 오늘의 날짜와 요일을 표시합니다.</small></div>
+              <button type="button" id="toggle-date" class="sb-switch" role="switch" aria-checked="false"><span></span></button>
+            </div>
+            <div class="sb-toggle">
+              <div><b>구분기호 깜빡임 효과</b><small>구분기호 콜론(:)이 매초 부드럽게 점멸합니다.</small></div>
+              <button type="button" id="toggle-blink" class="sb-switch" role="switch" aria-checked="false"><span></span></button>
+            </div>
+            <div class="sb-toggle">
+              <div><b>번인 방지 이동</b><small>OLED 디스플레이의 번인을 막기 위해 1분마다 시계 위치가 이동합니다.</small></div>
+              <button type="button" id="toggle-pixel-shift" class="sb-switch" role="switch" aria-checked="true"><span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dock" id="dock" role="tablist" aria-label="시계 메뉴">
+    <button class="dock-btn" type="button" role="tab" data-tab="alarm" aria-label="알람">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2"/><path d="M4 5.5 6.5 3M20 5.5 17.5 3"/></svg>
+    </button>
+    <button class="dock-btn" type="button" role="tab" data-tab="world" aria-label="세계시각">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>
+    </button>
+    <button class="dock-btn" type="button" role="tab" data-tab="stopwatch" aria-label="스톱워치">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5 14.5 11"/><path d="M10 2.5h4M12 2.5V6"/><path d="M18.2 6.8 19.6 5.4"/></svg>
+    </button>
+    <button class="dock-btn" type="button" role="tab" data-tab="timer" aria-label="타이머">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10"/><path d="M7 21h10"/><path d="M8 3v3.5l4 4.5 4-4.5V3"/><path d="M8 21v-3.5l4-4.5 4 4.5V21"/></svg>
+    </button>
+    <button class="dock-btn" type="button" role="tab" data-tab="standby" aria-label="스탠바이 모드">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 10.6V12l1 .8"/></svg>
+    </button>
+  </nav>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const mod = (n, c) => ((n % c) + c) % c;
+  const svgEl = (tag, attrs) => {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  };
+  const BELL = '<svg class="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 다이얼 공통 ---------- */
+  function buildDial(svg, withHand) {
+    svg.replaceChildren();
+    svg.appendChild(svgEl('circle', { cx: 160, cy: 160, r: 128, class: 'dial-face' }));
+    const ticks = [];
+    for (let i = 0; i < 60; i++) {
+      const major = i % 5 === 0;
+      const line = svgEl('line', {
+        x1: 160, y1: 12, x2: 160, y2: major ? 26 : 19,
+        class: major ? 'tick major' : 'tick',
+        transform: `rotate(${i * 6} 160 160)`
+      });
+      svg.appendChild(line);
+      ticks.push(line);
+    }
+    let hand = null;
+    if (withHand) {
+      hand = svgEl('g', {});
+      hand.appendChild(svgEl('line', { x1: 160, y1: 186, x2: 160, y2: 30, class: 'hand-line' }));
+      hand.appendChild(svgEl('circle', { cx: 160, cy: 160, r: 6, class: 'hand-dot' }));
+      svg.appendChild(hand);
+    }
+    return { ticks, hand };
+  }
+  const swDial = buildDial($('swDial'), true);
+  const tDial = buildDial($('timerDial'), false);
+
+  /* ---------- 스톱워치 ---------- */
+  const sw = { running: false, base: 0, startAt: 0, laps: [], lastLap: 0 };
+  const swNow = () => (sw.running ? sw.base + (performance.now() - sw.startAt) : sw.base);
+
+  function fmtMs(ms) {
+    const cs = Math.floor(ms / 10) % 100;
+    const s = Math.floor(ms / 1000) % 60;
+    const m = Math.floor(ms / 60000) % 60;
+    const h = Math.floor(ms / 3600000);
+    return (h ? `${h}:` : '') + `${pad(m)}:${pad(s)}.${pad(cs)}`;
+  }
+
+  function swToggle() {
+    if (sw.running) {
+      sw.base = swNow();
+      sw.running = false;
+    } else {
+      sw.startAt = performance.now();
+      sw.running = true;
+    }
+    renderSw();
+  }
+
+  function swLeftAction() {
+    if (sw.running) {
+      const total = swNow();
+      sw.laps.push({ lap: total - sw.lastLap, total });
+      sw.lastLap = total;
+    } else {
+      sw.base = 0;
+      sw.laps = [];
+      sw.lastLap = 0;
+    }
+    renderLaps();
+    renderSw();
+  }
+
+  function renderLaps() {
+    $('swLaps').innerHTML = sw.laps
+      .map((l, i) => `<li><span>구간 ${i + 1}</span><span>${fmtMs(l.lap)}</span><span>${fmtMs(l.total)}</span></li>`)
+      .reverse()
+      .join('');
+  }
+
+  function renderSw() {
+    const t = swNow();
+    $('swTime').textContent = fmtMs(t);
+    swDial.hand.setAttribute('transform', `rotate(${((t / 1000) % 60) / 60 * 360} 160 160)`);
+    const L = $('swLeft'), R = $('swRight');
+    if (sw.running) {
+      L.textContent = '구간 기록';
+      L.disabled = false;
+      R.textContent = '중지';
+      R.classList.add('stop');
+    } else {
+      L.textContent = '초기화';
+      L.disabled = t === 0 && sw.laps.length === 0;
+      R.textContent = '시작';
+      R.classList.remove('stop');
+    }
+  }
+
+  /* ---------- 타이머 값 ---------- */
+  const MAX = { h: 99, m: 59, s: 59 };
+  const val = { h: 0, m: 10, s: 0 };        // 실제 값 (입력 즉시 반영)
+  const PRESETS = [[0, 10, 0], [0, 15, 0], [0, 20, 0], [0, 30, 0], [0, 40, 0], [1, 0, 0]];
+  const tm = { state: 'idle', total: 0, remain: 0, endAt: 0 }; // idle | running | paused | done
+  const totalSec = () => val.h * 3600 + val.m * 60 + val.s;
+
+  function koDuration(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const parts = [];
+    if (h) parts.push(`${h}시간`);
+    if (m) parts.push(`${m}분`);
+    if (s || !parts.length) parts.push(`${s}초`);
+    return parts.join(' ');
+  }
+
+  /* ---------- 휠 피커 ----------
+     각 열은 '연속 위치(pos)'와 '목표 위치(target)'를 가진다.
+     입력이 들어오면 target만 바뀌고, 매 프레임 pos가 target을 부드럽게 따라간다.
+     그래서 빠르게 넘겨도 칸을 되돌리거나 덮어쓰는 일이 없고, 값은 항상 target 기준으로 정확하다. */
+  const cols = {};
+  const ITEM_H = 64;   // 칸 높이
+  const CENTER_Y = 92; // 선택 영역 중앙 (열 높이 184의 절반)
+  const EASE = 0.2;    // 매 프레임 따라가는 비율
+
+  const classless = (n, pos) => {
+    const d = Math.abs(n - pos);
+    return {
+      size: d <= 1 ? 60 - 26 * d : d <= 2 ? 34 - 8 * (d - 1) : 26,
+      opacity: Math.max(0.1, 1 - 0.75 * d)
+    };
+  };
+
+  function renderCol(key) {
+    const c = cols[key], count = MAX[key] + 1;
+    const base = Math.floor(c.pos);
+    c.items.forEach((el, i) => {
+      const n = base + (i - 3);
+      const { size, opacity } = classless(n, c.pos);
+      el.style.transform = `translateY(${(CENTER_Y - 32 + (n - c.pos) * ITEM_H).toFixed(2)}px)`;
+      el.style.fontSize = size.toFixed(2) + 'px';
+      el.style.fontWeight = size > 50 ? '600' : '400';
+      el.style.opacity = opacity.toFixed(3);
+      const label = pad(mod(n, count));
+      if (el.textContent !== label) el.textContent = label;
+    });
+  }
+
+  function updateCols() {
+    Object.keys(cols).forEach((key) => {
+      const c = cols[key];
+      const diff = c.target - c.pos;
+      if (reduceMotion || Math.abs(diff) < 0.002) c.pos = c.target;
+      else c.pos += diff * EASE;
+      renderCol(key);
+    });
+  }
+
+  function updatePresets() {
+    $('presets').innerHTML = PRESETS.map(([h, m, s]) => {
+      const on = h === val.h && m === val.m && s === val.s;
+      return `<button class="chip" type="button" data-h="${h}" data-m="${m}" data-s="${s}" aria-pressed="${on}">${pad(h)}:${pad(m)}:${pad(s)}</button>`;
+    }).join('');
+  }
+
+  // 원형 값 차이를 가장 짧은 방향으로 계산 (예: 99 → 0 은 +1)
+  const wrapDelta = (x, count) => mod(x + count / 2, count) - count / 2;
+
+  function step(key, d) {
+    if (tm.state !== 'idle') return;
+    const c = cols[key], count = MAX[key] + 1;
+    c.target += d;
+    val[key] = mod(c.target, count);
+    updatePresets();
+  }
+
+  document.querySelectorAll('.col-wrap').forEach((wrap) => {
+    const key = wrap.dataset.key;
+    const col = wrap.querySelector('.col');
+
+    const items = [];
+    for (let i = 0; i < 7; i++) {
+      const el = document.createElement('div');
+      el.className = 'v';
+      items.push(el);
+    }
+    col.replaceChildren(...items);
+    cols[key] = { col, items, pos: val[key], target: val[key] };
+
+    let lastY = null, dragAcc = 0, moved = false, wheelAcc = 0;
+    const DRAG_STEP = 22; // 이 거리(px)마다 한 칸
+
+    col.addEventListener('pointerdown', (e) => { lastY = e.clientY; dragAcc = 0; moved = false; });
+    col.addEventListener('pointermove', (e) => {
+      if (lastY === null) return;
+      dragAcc += lastY - e.clientY; // 위로 끌면 양수 → 다음 값
+      lastY = e.clientY;
+      while (Math.abs(dragAcc) >= DRAG_STEP) {
+        const d = Math.sign(dragAcc);
+        dragAcc -= d * DRAG_STEP;
+        moved = true;
+        step(key, d);
+      }
+    });
+    const endDrag = () => { lastY = null; dragAcc = 0; };
+    col.addEventListener('pointerup', endDrag);
+    col.addEventListener('pointerleave', endDrag);
+    col.addEventListener('pointercancel', endDrag);
+
+    col.addEventListener('click', (e) => {
+      if (moved) { moved = false; return; }
+      const r = col.getBoundingClientRect();
+      step(key, (e.clientY - r.top) < r.height / 2 ? -1 : 1);
+    });
+
+    col.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      wheelAcc += e.deltaY;
+      if (Math.abs(wheelAcc) >= 40) {
+        step(key, wheelAcc > 0 ? 1 : -1);
+        wheelAcc = 0;
+      }
+    }, { passive: false });
+
+    col.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); step(key, 1); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); step(key, -1); }
+    });
+  });
+
+  $('presets').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b || tm.state !== 'idle') return;
+    const next = { h: +b.dataset.h, m: +b.dataset.m, s: +b.dataset.s };
+    for (const k of ['h', 'm', 's']) {
+      const c = cols[k], count = MAX[k] + 1;
+      c.target += wrapDelta(next[k] - mod(c.target, count), count); // 가까운 방향으로 굴러감
+      val[k] = next[k];
+    }
+    updatePresets();
+  });
+
+  /* ---------- 타이머 동작 ---------- */
+  function timerStart() {
+    const total = totalSec() * 1000;
+    if (!total) return;
+    tm.total = total;
+    tm.remain = total;
+    tm.endAt = Date.now() + total;
+    tm.state = 'running';
+  }
+
+  function timerCancel() {
+    tm.state = 'idle';
+    tm.total = 0;
+    tm.remain = 0;
+  }
+
+  function timerFinish() {
+    tm.state = 'done';
+    tm.remain = 0;
+    try { if (navigator.vibrate) navigator.vibrate([400, 200, 400]); } catch (_) { /* 무시 */ }
+  }
+
+  function timerRight() {
+    switch (tm.state) {
+      case 'idle': timerStart(); break;
+      case 'running':
+        tm.remain = Math.max(0, tm.endAt - Date.now());
+        tm.state = 'paused';
+        break;
+      case 'paused':
+        tm.endAt = Date.now() + tm.remain;
+        tm.state = 'running';
+        break;
+      case 'done': timerCancel(); break;
+    }
+    renderTimer();
+  }
+
+  function timerLeft() {
+    if (tm.state === 'running' || tm.state === 'paused') timerCancel();
+    renderTimer();
+  }
+
+  function renderTimerControls() {
+    const st = tm.state;
+    const L = $('tLeft'), R = $('tRight');
+    $('timerControls').classList.toggle('single', st === 'idle' || st === 'done');
+    L.hidden = !(st === 'running' || st === 'paused');
+    L.textContent = st === 'running' ? '취소' : '초기화';
+    R.textContent = { idle: '시작', running: '중지', paused: '재개', done: '끄기' }[st];
+    R.classList.toggle('stop', st === 'running');
+    R.disabled = st === 'idle' && totalSec() === 0;
+  }
+
+  function renderTimer() {
+    const st = tm.state;
+    const idle = st === 'idle';
+    $('timerSetup').hidden = !idle;
+    $('timerRun').hidden = idle;
+
+    if (!idle) {
+      const remainMs = st === 'running' ? Math.max(0, tm.endAt - Date.now()) : tm.remain;
+      const sec = Math.ceil(remainMs / 1000);
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      $('runTime').textContent = h ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+      $('runLabel').textContent = st === 'done' ? '타이머 종료' : koDuration(sec);
+
+      const lit = tm.total ? Math.round((remainMs / tm.total) * 60) : 0;
+      tDial.ticks.forEach((t, i) => t.classList.toggle('on', i < lit));
+
+      const endText = st === 'running'
+        ? new Date(tm.endAt).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })
+        : st === 'paused' ? '일시정지' : '';
+      const html = (st === 'running' ? BELL : '') + `<span>${endText}</span>`;
+      const runEnd = $('runEnd');
+      if (runEnd.dataset.html !== html) {
+        runEnd.innerHTML = html;
+        runEnd.dataset.html = html;
+      }
+    }
+    renderTimerControls();
+  }
+
+  /* ---------- 탭 ---------- */
+  const PANELS = { alarm: 'panel-alarm', world: 'panel-world', stopwatch: 'panel-stopwatch', timer: 'panel-timer', standby: 'panel-standby' };
+
+  function showTab(name) {
+    for (const [key, id] of Object.entries(PANELS)) $(id).hidden = key !== name;
+    document.querySelectorAll('.dock-btn').forEach((b) => {
+      b.setAttribute('aria-selected', String(b.dataset.tab === name));
+    });
+  }
+
+  $('dock').addEventListener('click', (e) => {
+    const b = e.target.closest('.dock-btn');
+    if (b) showTab(b.dataset.tab);
+  });
+
+  /* ---------- 이벤트 연결 & 루프 ---------- */
+  $('swLeft').addEventListener('click', swLeftAction);
+  $('swRight').addEventListener('click', swToggle);
+  $('tLeft').addEventListener('click', timerLeft);
+  $('tRight').addEventListener('click', timerRight);
+
+  function frame() {
+    if (tm.state === 'running' && Date.now() >= tm.endAt) timerFinish();
+    updateCols();
+    renderSw();
+    renderTimer();
+    requestAnimationFrame(frame);
+  }
+
+  updatePresets();
+  renderLaps();
+  renderSw();
+  renderTimer();
+  showTab('timer');
+  requestAnimationFrame(frame);
+})();
+</script>
+<section id="standby-view" class="hidden sb-overlay" aria-label="스탠바이 시계 화면 - 나가려면 두 번 클릭하세요">
+    <div id="standby-clock-wrapper" class="sb-standby-wrap">
+      <div id="standby-date" class="sb-standby-date hidden"></div>
+      <div id="standby-clock-display" class="sb-standby-clock standby-clock-lg">
+        <span id="standby-ampm" class="sb-ampm hidden"></span>
+        <span id="standby-hours">00</span>
+        <span id="standby-colon" class="colon-char">:</span>
+        <span id="standby-minutes">00</span>
+        <span id="standby-sec-inline-wrap" class="sb-inline hidden">
+          <span id="standby-colon-sec" class="colon-char">:</span>
+          <span id="standby-seconds-inline">00</span>
+        </span>
+        <span id="standby-seconds-small" class="sb-small hidden">00</span>
+      </div>
+    </div>
+    <div id="exit-hint" class="sb-hint">화면을 두 번 클릭(더블클릭)하면 스탠바이 모드가 종료됩니다</div>
+  </section>
+<script>
+(function () {
+  const STORAGE_KEY = 'standby_clock_custom_settings_v1';
+
+  const DEFAULT_SETTINGS = {
+    timeFormat: '24',
+    showAmPm: true,
+    secondsMode: 'off',
+    showDate: false,
+    blinkColon: false,
+    font: 'sans',
+    color: '#FFFFFF',
+    colorName: '퓨어 화이트',
+    brightness: 100,
+    scale: 'lg',
+    pixelShift: true,
+  };
+
+  const FONT_STACK = {
+    sans: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
+    digital: '"Share Tech Mono", monospace',
+    round: 'Outfit, sans-serif',
+    slim: '"Space Grotesk", sans-serif',
+    system: 'system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif',
+  };
+  const FONT_WEIGHT = { sans: 700, digital: 400, round: 700, slim: 300, system: 600 };
+  const WEB_FONTS = ['sans', 'digital', 'round', 'slim'];
+  const WEB_FONT_FAMILIES = ['Inter', 'Outfit', 'Share Tech Mono', 'Space Grotesk'];
+
+  const PRESET_COLOR_NAMES = {
+    '#FFFFFF': '퓨어 화이트',
+    '#FF9F0A': '나이트 앰버',
+    '#FF453A': '레드 나이트',
+    '#30D158': '소프트 민트',
+    '#64D2FF': '아이스 블루',
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  let settings = loadSettings();
+  let webFontsOk = false;
+  let isStandbyActive = false;
+  let clockIntervalId = null;
+  let hintTimeoutId = null;
+  let wakeLockSentinel = null;
+  let lastTouchEndTime = 0;
+  let lastPixelShiftMinute = -1;
+
+  const launcherView = $('launcher-view');
+  const standbyView = $('standby-view');
+  const startBtn = $('start-standby-btn');
+  const resetBtn = $('reset-settings-btn');
+  const exitHint = $('exit-hint');
+  const saveStatusBadge = $('save-status-badge');
+
+  const previewWrapper = $('preview-clock-wrapper');
+  const previewRow = previewWrapper.querySelector('.sb-clock-row');
+  const previewDate = $('preview-date');
+  const previewAmPm = $('preview-ampm');
+  const previewHours = $('preview-hours');
+  const previewColon = $('preview-colon');
+  const previewMinutes = $('preview-minutes');
+  const previewSecWrap = $('preview-sec-inline-wrap');
+  const previewColonSec = $('preview-colon-sec');
+  const previewSecInline = $('preview-seconds-inline');
+  const previewSecSmall = $('preview-seconds-small');
+
+  const standbyWrapper = $('standby-clock-wrapper');
+  const standbyDate = $('standby-date');
+  const standbyDisplay = $('standby-clock-display');
+  const standbyAmPm = $('standby-ampm');
+  const standbyHours = $('standby-hours');
+  const standbyColon = $('standby-colon');
+  const standbyMinutes = $('standby-minutes');
+  const standbySecWrap = $('standby-sec-inline-wrap');
+  const standbyColonSec = $('standby-colon-sec');
+  const standbySecInline = $('standby-seconds-inline');
+  const standbySecSmall = $('standby-seconds-small');
+
+  const customColorPicker = $('custom-color-picker');
+  const colorLabelText = $('color-label-text');
+  const brightnessSlider = $('brightness-slider');
+  const brightnessValue = $('brightness-value');
+  const toggleAmPmBtn = $('toggle-ampm');
+  const ampmToggleRow = $('ampm-toggle-row');
+  const toggleDateBtn = $('toggle-date');
+  const toggleBlinkBtn = $('toggle-blink');
+  const togglePixelShiftBtn = $('toggle-pixel-shift');
+
+  function loadSettings() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
+    } catch (err) { /* 저장소 접근 제한 */ }
+    return { ...DEFAULT_SETTINGS };
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      saveStatusBadge.textContent = '저장됨 ✓';
+      setTimeout(() => { saveStatusBadge.textContent = '자동 저장됨'; }, 1200);
+    } catch (err) { /* 무시 */ }
+  }
+
+  function updateSetting(partial) {
+    settings = { ...settings, ...partial };
+    applySettingsToUI();
+    saveSettings();
+  }
+
+  function formatKoreanDate(now) {
+    const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+    return `${now.getMonth() + 1}월 ${now.getDate()}일 ${weekdays[now.getDay()]}`;
+  }
+
+  function getTimeParts() {
+    const now = new Date();
+    let h = now.getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    if (settings.timeFormat === '12') {
+      h = h % 12;
+      if (h === 0) h = 12;
+    }
+    return {
+      hours: String(h).padStart(2, '0'),
+      minutes: String(now.getMinutes()).padStart(2, '0'),
+      seconds: String(now.getSeconds()).padStart(2, '0'),
+      ampm,
+      dateStr: formatKoreanDate(now),
+      rawSeconds: now.getSeconds(),
+      rawMinutes: now.getMinutes(),
+    };
+  }
+
+  function updateAllClocks() {
+    const t = getTimeParts();
+
+    previewHours.textContent = t.hours;
+    previewMinutes.textContent = t.minutes;
+    previewSecInline.textContent = t.seconds;
+    previewSecSmall.textContent = t.seconds;
+    previewAmPm.textContent = t.ampm;
+    previewDate.textContent = t.dateStr;
+
+    standbyHours.textContent = t.hours;
+    standbyMinutes.textContent = t.minutes;
+    standbySecInline.textContent = t.seconds;
+    standbySecSmall.textContent = t.seconds;
+    standbyAmPm.textContent = t.ampm;
+    standbyDate.textContent = t.dateStr;
+
+    const colonOpacity = settings.blinkColon && t.rawSeconds % 2 === 1 ? '0.2' : '1';
+    [previewColon, previewColonSec, standbyColon, standbyColonSec].forEach((el) => {
+      el.style.opacity = colonOpacity;
+    });
+
+    // OLED 번인 방지: 스탠바이 중 1분마다 -3px ~ +3px 이동
+    if (isStandbyActive && settings.pixelShift) {
+      if (lastPixelShiftMinute !== t.rawMinutes) {
+        lastPixelShiftMinute = t.rawMinutes;
+        const x = Math.floor(Math.random() * 7) - 3;
+        const y = Math.floor(Math.random() * 7) - 3;
+        standbyWrapper.style.transform = `translate(${x}px, ${y}px)`;
+      }
+    } else {
+      standbyWrapper.style.transform = 'translate(0px, 0px)';
+    }
+  }
+
+  function markSeg(selector, key, value) {
+    document.querySelectorAll(selector).forEach((b) => {
+      b.classList.toggle('on', b.dataset[key] === String(value));
+    });
+  }
+
+  function setSwitch(btn, on) {
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-checked', String(on));
+  }
+
+  function applyClockFont(el, font) {
+    el.style.fontFamily = FONT_STACK[font] || FONT_STACK.sans;
+    el.style.fontWeight = String(FONT_WEIGHT[font] || 700);
+  }
+
+  function applySettingsToUI() {
+    markSeg('[data-time-format]', 'timeFormat', settings.timeFormat);
+    markSeg('[data-seconds-mode]', 'secondsMode', settings.secondsMode);
+    markSeg('[data-scale]', 'scale', settings.scale);
+    scaleSlider.value = String(Math.max(0, SCALE_VALUES.indexOf(settings.scale)));
+    markSeg('.font-btn', 'font', settings.font);
+    swapText(timeFormatValue, settings.timeFormat === '12' ? '12시간제' : '24시간제');
+    swapText(secondsValue, SECONDS_LABELS[settings.secondsMode] || '끄기');
+
+    const nc = settings.color.toUpperCase();
+    document.querySelectorAll('.color-preset-btn').forEach((b) => {
+      b.classList.toggle('on', b.dataset.color.toUpperCase() === nc);
+    });
+    customColorPicker.value = nc;
+    colorLabelText.textContent = PRESET_COLOR_NAMES[nc] || `커스텀 (${nc})`;
+
+    brightnessSlider.value = settings.brightness;
+    brightnessValue.textContent = `${settings.brightness}%`;
+
+    setSwitch(toggleAmPmBtn, settings.showAmPm);
+    setSwitch(toggleDateBtn, settings.showDate);
+    setSwitch(toggleBlinkBtn, settings.blinkColon);
+    setSwitch(togglePixelShiftBtn, settings.pixelShift);
+    ampmToggleRow.classList.toggle('disabled', settings.timeFormat !== '12');
+
+    const scale = settings.scale;
+    const inline = settings.secondsMode === 'inline';
+    const small = settings.secondsMode === 'small';
+    const opacity = String(settings.brightness / 100);
+
+    // 미리보기
+    previewWrapper.style.color = settings.color;
+    previewWrapper.style.opacity = opacity;
+    applyClockFont(previewRow, settings.font);
+    previewRow.className = `sb-clock-row pv-${scale}` + (inline ? ' pv-inline' : '');
+
+    // 실제 스탠바이 화면
+    standbyWrapper.style.color = settings.color;
+    standbyWrapper.style.opacity = opacity;
+    applyClockFont(standbyDisplay, settings.font);
+    standbyDisplay.className = `sb-standby-clock standby-clock-${scale}` + (inline ? ' has-inline-sec' : '');
+
+    const showAmPm = settings.timeFormat === '12' && settings.showAmPm;
+    previewAmPm.classList.toggle('hidden', !showAmPm);
+    standbyAmPm.classList.toggle('hidden', !showAmPm);
+    previewDate.classList.toggle('hidden', !settings.showDate);
+    standbyDate.classList.toggle('hidden', !settings.showDate);
+
+    previewSecWrap.classList.toggle('hidden', !inline);
+    standbySecWrap.classList.toggle('hidden', !inline);
+    previewSecSmall.classList.toggle('hidden', !small);
+    standbySecSmall.classList.toggle('hidden', !small);
+
+    updateAllClocks();
+  }
+
+  const timeFormatValue = $('time-format-value');
+  const secondsValue = $('seconds-value');
+  const SECONDS_LABELS = { off: '끄기', inline: '함께 표시', small: '작게 표시' };
+  const rowTime = $('row-time-format');
+  const menuTime = $('menu-time-format');
+  const rowSeconds = $('row-seconds');
+  const menuSeconds = $('menu-seconds');
+
+  // 값 텍스트가 바뀔 때만 살짝 올라오는 애니메이션
+  function swapText(el, text) {
+    if (el.textContent === text) return;
+    el.textContent = text;
+    el.classList.remove('swap');
+    void el.offsetWidth;
+    el.classList.add('swap');
+  }
+
+  function openMenu(menu, row) {
+    closeMenus();
+    menu.classList.remove('hidden', 'closing');
+    menu.classList.add('opening');
+    row.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeMenu(menu) {
+    if (menu.classList.contains('hidden') || menu.classList.contains('closing')) return;
+    menu.classList.remove('opening');
+    menu.classList.add('closing');
+    const done = (e) => {
+      if (e.target !== menu || !menu.classList.contains('closing')) return;
+      menu.removeEventListener('animationend', done);
+      menu.classList.add('hidden');
+      menu.classList.remove('closing');
+    };
+    menu.addEventListener('animationend', done);
+  }
+
+  function closeMenus() {
+    document.querySelectorAll('.sb-menu').forEach(closeMenu);
+    document.querySelectorAll('.sb-row-btn').forEach((r) => r.setAttribute('aria-expanded', 'false'));
+  }
+
+  function toggleMenu(menu, row) {
+    const isOpen = !menu.classList.contains('hidden') && !menu.classList.contains('closing');
+    if (isOpen) {
+      closeMenu(menu);
+      row.setAttribute('aria-expanded', 'false');
+    } else {
+      openMenu(menu, row);
+    }
+  }
+
+  rowTime.addEventListener('click', () => toggleMenu(menuTime, rowTime));
+  rowSeconds.addEventListener('click', () => toggleMenu(menuSeconds, rowSeconds));
+  document.querySelectorAll('.sb-menu-item').forEach((item) => {
+    item.addEventListener('click', () => {
+      item.classList.remove('picked');
+      void item.offsetWidth;
+      item.classList.add('picked');
+      setTimeout(closeMenus, 180);
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.sb-row-wrap')) closeMenus();
+  });
+
+  const SCALE_VALUES = ['sm', 'md', 'lg'];
+  const scaleSlider = $('scale-slider');
+  scaleSlider.addEventListener('input', (e) => {
+    updateSetting({ scale: SCALE_VALUES[Number(e.target.value)] || 'lg' });
+  });
+
+  // ----- 웹 글꼴 가용성 (인터넷 없으면 기본 글꼴만 선택) -----
+  function setWebFontButtons(enabled) {
+    document.querySelectorAll('.font-btn').forEach((btn) => {
+      if (!WEB_FONTS.includes(btn.dataset.font)) return;
+      btn.disabled = !enabled;
+      btn.title = enabled ? '' : '인터넷 연결 후 사용할 수 있습니다';
+    });
+  }
+
+  function applyFontAvailability(ok) {
+    webFontsOk = ok;
+    setWebFontButtons(ok);
+    if (!ok && WEB_FONTS.includes(settings.font)) {
+      updateSetting({ font: 'system' });
+    }
+  }
+
+  async function checkWebFonts() {
+    if (!navigator.onLine) return false;
+    try {
+      await Promise.race([
+        Promise.all([
+          '700 16px Inter',
+          '600 16px Outfit',
+          '400 16px "Share Tech Mono"',
+          '300 16px "Space Grotesk"',
+        ].map((f) => document.fonts.load(f))),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000)),
+      ]);
+      const loaded = [...document.fonts]
+        .filter((f) => f.status === 'loaded')
+        .map((f) => f.family.replace(/["']/g, ''));
+      return WEB_FONT_FAMILIES.every((name) => loaded.includes(name));
+    } catch (err) {
+      return false;
+    }
+  }
+
+  // ----- 전체 화면 / Wake Lock -----
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock) {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      }
+    } catch (err) {
+      wakeLockSentinel = null;
+    }
+  }
+
+  async function releaseWakeLock() {
+    try {
+      if (wakeLockSentinel) {
+        await wakeLockSentinel.release();
+        wakeLockSentinel = null;
+      }
+    } catch (err) {
+      wakeLockSentinel = null;
+    }
+  }
+
+  async function enterFullscreen() {
+    try {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement && docEl.requestFullscreen) {
+        await docEl.requestFullscreen();
+      }
+    } catch (err) { /* 제한된 환경에서 무시 */ }
+  }
+
+  async function exitFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch (err) { /* 무시 */ }
+  }
+
+  // ----- 스탠바이 진입 / 종료 -----
+  function enterStandbyMode() {
+    if (isStandbyActive) return;
+    isStandbyActive = true;
+    lastPixelShiftMinute = -1;
+    updateAllClocks();
+
+    launcherView.classList.add('hidden');
+    standbyView.classList.remove('hidden');
+
+    if (hintTimeoutId) clearTimeout(hintTimeoutId);
+    exitHint.classList.add('show');
+    hintTimeoutId = setTimeout(() => exitHint.classList.remove('show'), 3000);
+
+    enterFullscreen();
+    requestWakeLock();
+  }
+
+  function exitStandbyMode() {
+    if (!isStandbyActive) return;
+    isStandbyActive = false;
+    if (hintTimeoutId) {
+      clearTimeout(hintTimeoutId);
+      hintTimeoutId = null;
+    }
+    standbyWrapper.style.transform = 'translate(0px, 0px)';
+    standbyView.classList.add('hidden');
+    launcherView.classList.remove('hidden');
+    exitHint.classList.remove('show');
+    exitFullscreen();
+    releaseWakeLock();
+  }
+
+  // ----- 이벤트 -----
+  document.querySelectorAll('[data-time-format]').forEach((btn) => {
+    btn.addEventListener('click', () => updateSetting({ timeFormat: btn.dataset.timeFormat }));
+  });
+  document.querySelectorAll('[data-seconds-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => updateSetting({ secondsMode: btn.dataset.secondsMode }));
+  });
+  document.querySelectorAll('.font-btn').forEach((btn) => {
+    btn.addEventListener('click', () => updateSetting({ font: btn.dataset.font }));
+  });
+  document.querySelectorAll('.color-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => updateSetting({ color: btn.dataset.color, colorName: btn.dataset.colorName }));
+  });
+  customColorPicker.addEventListener('input', (e) => {
+    const picked = e.target.value.toUpperCase();
+    updateSetting({ color: picked, colorName: PRESET_COLOR_NAMES[picked] || `커스텀 (${picked})` });
+  });
+  document.querySelectorAll('[data-scale]').forEach((btn) => {
+    btn.addEventListener('click', () => updateSetting({ scale: btn.dataset.scale }));
+  });
+  brightnessSlider.addEventListener('input', (e) => updateSetting({ brightness: Number(e.target.value) }));
+
+  toggleAmPmBtn.addEventListener('click', () => updateSetting({ showAmPm: !settings.showAmPm }));
+  toggleDateBtn.addEventListener('click', () => updateSetting({ showDate: !settings.showDate }));
+  toggleBlinkBtn.addEventListener('click', () => updateSetting({ blinkColon: !settings.blinkColon }));
+  togglePixelShiftBtn.addEventListener('click', () => updateSetting({ pixelShift: !settings.pixelShift }));
+
+  resetBtn.addEventListener('click', () => {
+    settings = { ...DEFAULT_SETTINGS };
+    if (!webFontsOk) settings.font = 'system';
+    applySettingsToUI();
+    saveSettings();
+  });
+
+  startBtn.addEventListener('click', enterStandbyMode);
+
+  standbyView.addEventListener('dblclick', (event) => {
+    event.preventDefault();
+    exitStandbyMode();
+  });
+
+  standbyView.addEventListener('touchend', (event) => {
+    const now = Date.now();
+    if (now - lastTouchEndTime > 0 && now - lastTouchEndTime < 350) {
+      event.preventDefault();
+      lastTouchEndTime = 0;
+      exitStandbyMode();
+    } else {
+      lastTouchEndTime = now;
+    }
+  }, { passive: false });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      updateAllClocks();
+      if (isStandbyActive) requestWakeLock();
+    }
+  });
+
+  // ----- 초기화 -----
+  document.querySelectorAll('.font-btn .sb-sample').forEach((el) => {
+    const btn = el.closest('.font-btn');
+    applyClockFont(el, btn.dataset.font);
+  });
+  setWebFontButtons(false); // 확인 전에는 웹 글꼴 버튼 비활성화
+  applySettingsToUI();
+  clockIntervalId = setInterval(updateAllClocks, 1000);
+  checkWebFonts().then(applyFontAvailability);
+  window.addEventListener('online', () => checkWebFonts().then(applyFontAvailability));
+  window.addEventListener('offline', () => applyFontAvailability(false));
+})();
+</script>
+<script>
+// One UI Sim 연동: 시뮬레이터의 시스템 다크 모드 설정을 받아 화면 테마를 맞춘다.
+window.addEventListener('message', function (e) {
+  if (e.source !== window.parent) return;
+  var d = e.data;
+  if (!d || d.type !== 'oneui-theme') return;
+  document.documentElement.setAttribute('data-theme', d.dark ? 'dark' : 'light');
+});
+</script>
+</body>
+</html>

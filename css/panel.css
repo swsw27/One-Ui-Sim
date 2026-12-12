@@ -403,3 +403,7 @@
     font-size: calc(15 * var(--u));
     font-weight: 800;
 }
+
+/* v1.0.0-beta3: 전체 화면 타일 — 지원하지 않는 기기에서는 흐리게 */
+.qs-wide-tile.is-disabled { opacity: 0.45; }
+.qs-wide-tile.is-disabled .qs-wide-icon { cursor: not-allowed; }

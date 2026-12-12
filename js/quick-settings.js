@@ -35,6 +35,9 @@ const QS_ICONS = {
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.500" stroke-width="3"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/></svg>',
     nearby: '<svg viewBox="0 0 24 24"><rect x="9" y="8" width="6" height="8" rx="1.500"/><path d="M12 3a9 9 0 0 1 8.500 6M21 15a9 9 0 0 1-8 6M3 9.500A9 9 0 0 1 8 3.500M4 16a9 9 0 0 0 5 4.500"/></svg>',
     smartthings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.200"/><circle cx="12" cy="4.200" r="1.700"/><circle cx="19" cy="8" r="1.700"/><circle cx="19" cy="16" r="1.700"/><circle cx="12" cy="19.800" r="1.700"/><circle cx="5" cy="16" r="1.700"/><circle cx="5" cy="8" r="1.700"/></svg>',
+    // v1.0.0-beta3: 전체 화면 버튼 (실제 기기의 시스템 바를 숨기는 Fullscreen API)
+    fullscreen: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+    fullscreenExit: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>',
     smartview: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-13.500 5.800M4 12a8 8 0 0 1 13.500-5.800"/><path class="solid" d="M10 8.800l5 3.200-5 3.200z"/></svg>',
     modes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg>',
     signal: '<svg viewBox="0 0 24 24"><rect class="solid" x="3" y="16" width="3.500" height="5" rx="1"/><rect class="solid" x="8.500" y="12" width="3.500" height="9" rx="1"/><rect class="solid" x="14" y="8" width="3.500" height="13" rx="1"/><rect class="solid" x="19.500" y="3" width="3" height="18" rx="1"/></svg>'
@@ -60,7 +63,8 @@ const QS_ROUND_TILES = [
 const QS_LINK_TILES = [
     { id: "nearby", title: "주변 기기 연결", sub: "", icon: "nearby", bare: true },
     { id: "smartthings", title: "SmartThings", sub: "기기 제어", icon: "smartthings", bare: true },
-    { id: "smartview", title: "Smart View", sub: "화면 미러링", icon: "smartview", bare: false },
+    // v1.0.0-beta3: 시뮬레이터에서 쓸 일이 없는 Smart View 자리에 전체 화면 버튼
+    { id: "fullscreen", title: "전체 화면", sub: "", icon: "fullscreen", bare: false },
     { id: "modes", title: "모드", sub: "", icon: "modes", bare: false }
 ];
 
@@ -173,6 +177,7 @@ const QuickSettings = (() => {
             button.querySelector(".qs-wide-title").textContent = tile.title;
             if (tile.sub) button.querySelector(".qs-wide-sub").textContent = tile.sub;
             links.appendChild(button);
+            if (tile.id === "fullscreen") bindFullscreenTile(button);
         });
 
         // 헤더: 편집 · 전원 · 설정 (이번 버전에서는 동작 없음)
@@ -254,6 +259,50 @@ const QuickSettings = (() => {
     }
     darkButton.innerHTML = iconSpan("moon");
     darkButton.addEventListener("click", () => setDark(!state.dark));
+
+    // ---------- 전체 화면 (v1.0.0-beta3) ----------
+    // 문서 전체를 전체 화면으로 바꾼다. 안드로이드 Chrome(설치된 PWA 포함)에서는 실제 기기의
+    // 상태 표시줄과 내비게이션 바가 함께 숨겨지므로, 시뮬레이터 바만 남는다.
+    // 아이폰 Safari는 페이지 전체 화면을 지원하지 않으므로 버튼을 비활성으로 둔다.
+    // 요청은 사용자의 클릭(제스처) 안에서만 보내야 브라우저가 허용한다.
+    const FULLSCREEN_SUPPORTED = Boolean(document.documentElement.requestFullscreen) && document.fullscreenEnabled !== false;
+
+    function toggleFullscreen() {
+        if (!FULLSCREEN_SUPPORTED) return;
+        const request = document.fullscreenElement
+            ? document.exitFullscreen()
+            : document.documentElement.requestFullscreen();
+        Promise.resolve(request).catch(() => { /* 거부되면 상태는 fullscreenchange 로 다시 맞춘다 */ });
+    }
+
+    function renderFullscreenTile() {
+        const button = panelEl.querySelector("[data-link='fullscreen']");
+        if (!button) return;
+        const on = Boolean(document.fullscreenElement);
+        button.setAttribute("aria-pressed", String(on));
+        button.setAttribute("aria-disabled", String(!FULLSCREEN_SUPPORTED));
+        button.classList.toggle("is-disabled", !FULLSCREEN_SUPPORTED);
+        button.querySelector(".qs-icon").innerHTML = QS_ICONS[on ? "fullscreenExit" : "fullscreen"];
+        button.querySelector(".qs-wide-title").textContent = on ? "전체 화면 끄기" : "전체 화면";
+        // 지원하지 않을 때만 안내 문구 줄을 둔다(평소에는 제목만 세로 가운데).
+        let sub = button.querySelector(".qs-wide-sub");
+        if (!FULLSCREEN_SUPPORTED) {
+            if (!sub) {
+                button.querySelector(".qs-wide-text").insertAdjacentHTML("beforeend", '<span class="qs-wide-sub"></span>');
+                sub = button.querySelector(".qs-wide-sub");
+            }
+            sub.textContent = "이 기기에서는 지원 안 함";
+        } else if (sub) {
+            sub.remove();
+        }
+        button.title = FULLSCREEN_SUPPORTED ? "" : "이 기기 브라우저에서는 전체 화면을 지원하지 않습니다";
+    }
+
+    function bindFullscreenTile(button) {
+        button.addEventListener("click", toggleFullscreen);
+        document.addEventListener("fullscreenchange", renderFullscreenTile);
+        renderFullscreenTile();
+    }
 
     // ---------- 초기화 ----------
     renderTiles();

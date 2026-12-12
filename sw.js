@@ -1,10 +1,10 @@
-// One UI Sim 서비스 워커 (v1.0.0-beta1)
+// One UI Sim 서비스 워커 (v1.0.0-beta4)
 // 목적: 설치 후 네트워크가 없어도 시뮬레이터 화면이 열리게 한다.
 // 전략: 같은 출처의 정적 파일은 "캐시 먼저 보여 주고, 뒤에서 새로 받아 캐시 갱신"(stale-while-revalidate).
 //       다른 출처(술래잡기, 정위치를 지나치기 전에 등 외부 iframe)는 가로채지 않는다.
 // 업데이트: 파일을 바꾸면 아래 CACHE_VERSION 을 올린다. 올리면 다음 방문부터 새 파일이 쓰인다.
 
-const CACHE_VERSION = "one-ui-sim-v1.0.0-beta1";
+const CACHE_VERSION = "one-ui-sim-v1.0.0-beta4";
 
 const PRECACHE_URLS = [
     "./",
@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
     "./js/pwa.js",
     "./apps/calculator.html",
     "./apps/internet.html",
+    "./apps/clock.html",
     "./icons/icon-192.png",
     "./icons/icon-512.png",
     "./icons/icon-maskable-512.png",

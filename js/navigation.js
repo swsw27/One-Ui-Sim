@@ -45,6 +45,7 @@ function setDrawerOffset(offset, animate) {
 
 // direction: "up" | "down" | 생략(버튼 등 순수 페이드)
 function openDrawer(direction) {
+    cancelDrawerResume();
     // v0.6.0: 서랍과 패널은 동시에 열리지 않는다. 패널이 열려 있으면 먼저 닫는다.
     if (window.PanelGesture) PanelGesture.closeAll(false);
     const from = direction === "up" ? DRAWER_DRIFT : direction === "down" ? -DRAWER_DRIFT : 0;
@@ -216,10 +217,49 @@ homeScreen.addEventListener("pointercancel", event => {
     }
 });
 
-// 앱 서랍 닫기: 서랍 안에서 위 또는 아래로 스와이프 (v0.5.0)
-// 앱이 많아 목록이 스크롤되는 경우에는 목록 맨 위에서 아래로 쓸 때만 닫는다.
+// 앱 서랍 닫기: 서랍 안에서 손가락을 따라 움직이고, 충분히 쓸면 닫힌다. (v1.0.0-beta2)
+// - 목록이 스크롤 중이면 목록을 먼저 스크롤한다. 목록 맨 위에서 아래로 쓸 때만 서랍이 따라 내려온다.
+// - 손을 떼었을 때 DRAWER_CLOSE_RATIO 이상 움직였거나 빠르게 쓸었으면 닫히고, 아니면 제자리로 돌아간다.
+const DRAWER_CLOSE_RATIO = 0.25;      // 서랍 높이의 이 비율 이상 쓸면 닫힘
+const DRAWER_FLING_VELOCITY = 0.5;    // px/ms. 이 속도 이상이면 거리와 상관없이 닫힘
+const DRAWER_FOLLOW_MIN = 8;          // px. 이 거리 이상 움직여야 따라 움직이기 시작
+const DRAWER_FADE_AMOUNT = 0.5;       // 서랍이 화면 끝까지 밀리면 이만큼 흐려짐 (0~1)
+const DRAWER_EXIT_MS = 280;
+const DRAWER_VELOCITY_WINDOW_MS = 100;
+
 const drawerGrid = drawer.querySelector(".drawer-grid");
 let drawerGestureStart = null;
+
+function clearDrawerDragStyles() {
+    drawer.style.transition = "";
+    drawer.style.transform = "";
+    drawer.style.opacity = "";
+}
+
+// 손가락을 따라 바로 움직인다(전환 효과 없이).
+function followDrawer(offset) {
+    drawer.style.transition = "none";
+    drawer.style.transform = `translateY(${offset}px)`;
+    const progress = Math.min(Math.abs(offset) / Math.max(drawer.clientHeight, 1), 1);
+    drawer.style.opacity = String(1 - progress * DRAWER_FADE_AMOUNT);
+}
+
+// 손을 뗀 뒤: 닫기로 판단하면 쓴 방향으로 화면 밖까지 빠져나가고, 아니면 제자리로 돌아온다.
+function finishDrawerDrag(offset, velocity) {
+    const height = Math.max(drawer.clientHeight, 1);
+    const flung = Math.abs(velocity) >= DRAWER_FLING_VELOCITY && Math.sign(velocity) === Math.sign(offset);
+    const closes = offset !== 0 && (Math.abs(offset) >= height * DRAWER_CLOSE_RATIO || flung);
+    drawer.style.transition = `transform ${DRAWER_EXIT_MS}ms ease, opacity ${DRAWER_EXIT_MS}ms ease, visibility 0s linear ${DRAWER_EXIT_MS}ms`;
+    if (closes) {
+        drawer.style.transform = `translateY(${offset < 0 ? -height : height}px)`;
+        drawer.style.opacity = "0";
+        drawer.classList.remove("open");
+    } else {
+        drawer.style.transform = "translateY(0px)";
+        drawer.style.opacity = "1";
+    }
+    setTimeout(clearDrawerDragStyles, DRAWER_EXIT_MS + 20);
+}
 
 drawer.addEventListener("pointerdown", event => {
     if (!drawer.classList.contains("open")) return;
@@ -229,37 +269,71 @@ drawer.addEventListener("pointerdown", event => {
         y: event.clientY,
         pointerId: event.pointerId,
         scrollTop: drawerGrid.scrollTop,
-        scrollable: drawerGrid.scrollHeight > drawerGrid.clientHeight + 1
+        scrollable: drawerGrid.scrollHeight > drawerGrid.clientHeight + 1,
+        mode: null,                    // scroll | follow
+        offset: 0,
+        samples: [{ t: performance.now(), y: event.clientY }],
+        velocity: 0
     };
 });
 
 drawer.addEventListener("pointermove", event => {
-    if (!drawerGestureStart || event.pointerId !== drawerGestureStart.pointerId) return;
-    if (!drawerGestureStart.scrollable) return;
-    // 이 영역은 touch-action: none 이므로 목록 스크롤을 직접 처리한다.
-    drawerGrid.scrollTop = drawerGestureStart.scrollTop - (event.clientY - drawerGestureStart.y);
+    const start = drawerGestureStart;
+    if (!start || event.pointerId !== start.pointerId) return;
+    const dy = event.clientY - start.y;
+    // 최근 DRAWER_VELOCITY_WINDOW_MS 동안의 평균 속도(px/ms). 한 칸짜리 떨림에 흔들리지 않게 구간으로 잰다.
+    const now = performance.now();
+    start.samples.push({ t: now, y: event.clientY });
+    while (start.samples.length > 2 && now - start.samples[0].t > DRAWER_VELOCITY_WINDOW_MS) start.samples.shift();
+    const first = start.samples[0];
+    start.velocity = now > first.t ? (event.clientY - first.y) / (now - first.t) : 0;
+
+    if (!start.mode) {
+        if (Math.abs(dy) < DRAWER_FOLLOW_MIN) return;
+        // 목록이 스크롤 가능하고, 맨 위가 아니거나 위로 쓰는 중이면 목록을 스크롤한다.
+        // 그 밖에는(목록 맨 위에서 아래로, 또는 목록이 짧을 때) 서랍이 손가락을 따라 움직인다.
+        start.mode = start.scrollable && (start.scrollTop > 0 || dy < 0) ? "scroll" : "follow";
+    }
+    if (start.mode === "scroll") {
+        // 이 영역은 touch-action: none 이므로 목록 스크롤을 직접 처리한다.
+        drawerGrid.scrollTop = start.scrollTop - dy;
+        return;
+    }
+    start.offset = dy;
+    followDrawer(dy);
 });
 
 drawer.addEventListener("pointerup", event => {
-    if (!drawerGestureStart || event.pointerId !== drawerGestureStart.pointerId) return;
     const start = drawerGestureStart;
+    if (!start || event.pointerId !== start.pointerId) return;
     drawerGestureStart = null;
-    const dy = event.clientY - start.y;
-
-    if (Math.abs(dy) > 8) suppressClickOnce();   // 드래그 후 아이콘이 눌린 것으로 처리되지 않게 한다.
-    if (!drawer.classList.contains("open")) return;
-
-    const closes = start.scrollable
-        ? (dy >= DRAWER_SWIPE_DISTANCE && start.scrollTop === 0 && drawerGrid.scrollTop === 0)
-        : Math.abs(dy) >= DRAWER_SWIPE_DISTANCE;
-    if (closes) closeDrawer(dy < 0 ? "up" : "down");
+    if (Math.abs(event.clientY - start.y) > 8) suppressClickOnce();   // 드래그 후 아이콘이 눌린 것으로 처리되지 않게 한다.
+    if (start.mode === "follow" && drawer.classList.contains("open")) finishDrawerDrag(start.offset, start.velocity);
 });
 
 drawer.addEventListener("pointercancel", event => {
-    if (drawerGestureStart && event.pointerId === drawerGestureStart.pointerId) {
-        drawerGestureStart = null;
-    }
+    const start = drawerGestureStart;
+    if (!start || event.pointerId !== start.pointerId) return;
+    drawerGestureStart = null;
+    if (start.mode === "follow") finishDrawerDrag(0, 0);     // 취소되면 제자리로
 });
+
+// 패널(알림·빠른 설정) 때문에 서랍을 잠깐 닫았을 때 기억해 두었다가, 패널을 다 닫으면 서랍으로 되돌아온다. (v1.0.0-beta2)
+let drawerResumeAfterPanel = false;
+function suspendDrawerForPanel() {
+    if (!drawer.classList.contains("open")) return;
+    drawerResumeAfterPanel = true;
+    closeDrawer();
+}
+function cancelDrawerResume() {
+    drawerResumeAfterPanel = false;
+}
+function resumeDrawerAfterPanel() {
+    if (!drawerResumeAfterPanel) return;
+    drawerResumeAfterPanel = false;
+    if (isLocked() || !homeScreen.classList.contains("active")) return;
+    openDrawer();
+}
 
 document.addEventListener("keydown", event => {
     if (event.key === "Escape") onBackButton();

@@ -4,7 +4,8 @@ const APP_DEFINITIONS = {
     gallery: { name: "갤러리", type: "placeholder" },
     // v0.7.0: apps/ 폴더의 자체 앱. native: 화면 크기 그대로 표시(게임용 0.9배 축소 없음), themeAware: 시스템 다크 모드를 받음
     calculator: { name: "계산기", type: "iframe", url: "apps/calculator.html", native: true, themeAware: true },
-    clock: { name: "시계", type: "placeholder" },
+    // v1.0.0-beta4: apps/clock.html (시계·타이머·스톱워치·스탠바이). 알람·세계시각은 아직 미구현 안내만 표시
+    clock: { name: "시계", type: "iframe", url: "apps/clock.html", native: true, themeAware: true },
     // v0.8.0: sim browser(자체 검색 화면). fullscreen: 하단 내비게이션 바 뒤까지 앱 배경이 이어짐
     // v0.9.0: 앱 이름을 "브라우저"로 변경 (내부 id 는 internet 그대로)
     internet: { name: "브라우저", type: "iframe", url: "apps/internet.html", native: true, fullscreen: true, themeAware: true },
@@ -12,6 +13,7 @@ const APP_DEFINITIONS = {
         name: "술래잡기 with 미니게임",
         type: "iframe",
         url: "https://tag-with-minigame.vercel.app/",
+        scale: 0.75,        // v1.0.0-beta2: 술래잡기는 75%로 축소
         splash: "#3d3560"      // 최근 앱 미리보기를 가져올 수 없을 때 쓰는 배경색
     },
     // v0.9.0: 외부 주소를 iframe 으로 띄우는 앱 (술래잡기와 같은 방식)
@@ -19,6 +21,7 @@ const APP_DEFINITIONS = {
         name: "정위치를 지나치기 전에",
         type: "iframe",
         url: "https://rail-driver-sim.vercel.app/",
+        navGap: true,       // v1.0.0-beta2: 하단 내비게이션 바와 겹치지 않도록 바 위에서 끝냄
         splash: "#1b2733"
     }
 };
@@ -79,6 +82,7 @@ function openApp(appId, options = {}) {
     if (!definition) return;
 
     captureForegroundSnapshot();                       // 지금 보던 앱의 마지막 화면을 최근 앱용으로 저장
+    cancelDrawerResume();
     if (!options.keepReturnTarget) appReturnTarget = drawer.classList.contains("open") ? "drawer" : "home";
     closeDrawer();
     let instance = runningApps.get(appId);
@@ -95,6 +99,7 @@ function openApp(appId, options = {}) {
         const wrapper = document.createElement("div");
         wrapper.className = "app-instance";
         wrapper.dataset.appId = appId;
+        if (definition.scale) wrapper.style.setProperty("--game-scale", String(definition.scale));   // v1.0.0-beta2: 앱별 축소 배율
 
         if (definition.type === "iframe") {
             const frameWrap = document.createElement("div");
@@ -105,10 +110,11 @@ function openApp(appId, options = {}) {
             if (definition.native) frameWrap.classList.add("native");
             else frameWrap.classList.add("framed");    // 축소 표시 앱은 상태 표시줄 아래에서 시작
             if (definition.fullscreen) frameWrap.classList.add("full");
+            if (definition.navGap) frameWrap.classList.add("nav-gap");   // v1.0.0-beta2: 하단 내비게이션 바 위에서 끝남
             if (definition.themeAware) frame.addEventListener("load", () => sendThemeToFrame(frame));
             frame.src = definition.url;
             frame.title = definition.name;
-            frame.allow = "fullscreen; autoplay; gamepad";
+            frame.allow = "fullscreen; autoplay; gamepad; screen-wake-lock";   // 시계 앱의 스탠바이(화면 켜짐 유지)
             frame.loading = "eager";
             frameWrap.appendChild(frame);
             wrapper.appendChild(frameWrap);
@@ -146,6 +152,7 @@ function openApp(appId, options = {}) {
 
 function returnHome() {
     captureForegroundSnapshot();
+    cancelDrawerResume();
     closeDrawer();
     setBackgroundDialog(false);
     activeAppId = null;
@@ -156,6 +163,7 @@ function returnHome() {
 function showRecents() {
     if (isLocked()) return;
     captureForegroundSnapshot();
+    cancelDrawerResume();
     closeDrawer();
     renderRecents();
     showOnlyScreen(recentsScreen);
@@ -545,7 +553,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v1.0.0-beta1 initialized");
+    console.log("One UI Sim v1.0.0-beta4 initialized");
 });
 
 

@@ -62,8 +62,17 @@ window.PanelGesture = (() => {
     function hideLater(panel) {
         clearTimeout(panel.timer);
         panel.timer = setTimeout(() => {
-            if (openId !== panel.id) hide(panel);
+            if (openId !== panel.id) {
+                hide(panel);
+                maybeResumeDrawer();
+            }
         }, PANEL_SNAP_MS + 30);
+    }
+
+    // 모든 패널이 내려간 뒤에만 서랍을 되돌린다(열리는 도중에는 돌리지 않는다).
+    function maybeResumeDrawer() {
+        if (drag || openId || [...panels.values()].some(panel => panel.el.classList.contains("is-visible"))) return;
+        if (typeof resumeDrawerAfterPanel === "function") resumeDrawerAfterPanel();
     }
 
     function syncDeviceState() {
@@ -83,7 +92,7 @@ window.PanelGesture = (() => {
 
     function commitOpen(panel) {
         // 서랍과 패널은 동시에 열리지 않는다.
-        closeDrawer();
+        suspendDrawerForPanel();
         panels.forEach(other => { if (other !== panel && other.id !== openId) hide(other); });
         show(panel);
         place(panel, 0, 0, true);
@@ -100,6 +109,7 @@ window.PanelGesture = (() => {
         } else {
             placeInstant(panel, 0, -h);
             hide(panel);
+            maybeResumeDrawer();
         }
         syncDeviceState();
         if (panel.onClose) panel.onClose();
@@ -112,7 +122,7 @@ window.PanelGesture = (() => {
         cancelDrag();
         if (openId === id) return;
         if (openId) { switchTo(id, false); return; }
-        closeDrawer();
+        suspendDrawerForPanel();
         show(panel);
         placeInstant(panel, 0, -size().h);
         commitOpen(panel);
@@ -237,7 +247,7 @@ window.PanelGesture = (() => {
     }
 
     function beginOpen(panel) {
-        closeDrawer();                       // 서랍이 열려 있었다면 닫는다.
+        suspendDrawerForPanel();                       // 서랍이 열려 있었다면 닫는다.
         panels.forEach(other => { if (other !== panel) hide(other); });
         show(panel);
         placeInstant(panel, 0, -size().h);
