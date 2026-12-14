@@ -163,6 +163,9 @@
 }
 
 .drawer-grid::-webkit-scrollbar { display: none; }
+/* v1.0.0-beta6: 목록 스크롤과 닫기 스와이프는 우리 코드가 직접 처리한다.
+   브라우저가 세로 스크롤을 가져가면 pointercancel 이 나와 제스처가 끊기므로, 서랍 안의 모든 요소에서 브라우저 스크롤을 끈다. */
+.drawer-grid, .drawer-grid * { touch-action: none; }
 
 #app-search {
     flex: none;

@@ -304,6 +304,9 @@ drawer.addEventListener("pointermove", event => {
 
     if (!start.mode) {
         if (Math.abs(dy) < DRAWER_FOLLOW_MIN) return;
+        // 실제로 끌기 시작했을 때만 포인터를 붙잡는다(손가락이 서랍 밖으로 나가도 이동·해제를 계속 받음).
+        // 탭(클릭)에는 붙잡지 않으므로 앱 아이콘 클릭은 그대로 동작한다.
+        try { drawer.setPointerCapture(event.pointerId); } catch (error) { /* 미지원 환경 */ }
         // 목록이 스크롤 가능하고, 맨 위가 아니거나 위로 쓰는 중이면 목록을 스크롤한다.
         // 그 밖에는(목록 맨 위에서 아래로, 또는 목록이 짧을 때) 서랍이 손가락을 따라 움직인다.
         start.mode = start.scrollable && (start.scrollTop > 0 || dy < 0) ? "scroll" : "follow";

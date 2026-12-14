@@ -181,3 +181,11 @@ index.html을 웹 서버 또는 정적 호스팅 환경에서 열어 테스트�
   · 놓으면 남은 거리에 맞춰 180~380ms 사이에 One UI 감속 곡선으로 닫히거나 제자리로 돌아감 (js/navigation.js 의 DRAWER_EASE)
   · 튜닝 상수: DRAWER_HOME_SCALE_START, DRAWER_HOME_FADE_START
 - 테스트: SAI-01, DRW-01~02 추가. REG-06 은 닫힘 쓸기를 260px 로 바꿔 속도에 기대지 않도록 고침
+
+
+[v1.0.0-beta6]
+- 앱 서랍 닫기가 터치에서 안 되던 문제 수정
+  · 원인: 서랍 목록(.drawer-grid)의 touch-action 이 auto 라서, 손가락으로 쓸면 브라우저가 세로 스크롤을 가져가고 pointercancel 이 발생 → 제스처가 취소되어 서랍이 제자리로 돌아감
+  · 수정: 서랍 안의 모든 요소에 touch-action: none 적용(목록 스크롤과 닫기 스와이프는 js/navigation.js 가 직접 처리)
+  · 실제로 끌기 시작했을 때만 포인터를 붙잡음(손가락이 서랍 밖으로 나가도 계속 추적). 탭에는 붙잡지 않아 앱 아이콘 클릭은 그대로
+- 테스트: TCH-01~05 추가 (실제 터치 입력으로 닫기, 짧은 쓸기, 목록 스크롤, 아이콘 위 시작). 터치 테스트는 touch=True 로 실행됨
