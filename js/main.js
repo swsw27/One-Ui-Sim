@@ -4,6 +4,9 @@ const APP_DEFINITIONS = {
     gallery: { name: "갤러리", type: "placeholder" },
     // v0.7.0: apps/ 폴더의 자체 앱. native: 화면 크기 그대로 표시(게임용 0.9배 축소 없음), themeAware: 시스템 다크 모드를 받음
     calculator: { name: "계산기", type: "iframe", url: "apps/calculator.html", native: true, themeAware: true },
+    // v1.0.0-beta5: S.AI (첨부 코드 그대로, apps/S.AI.html). 다크 모드는 시뮬레이터 설정을 따른다.
+    // 상태 표시줄 아래(32px)에서 시작하고 내비게이션 바 위에서 끝난다. 축소는 하지 않는다(scale 1).
+    sai: { name: "S.AI", type: "iframe", url: "apps/S.AI.html", scale: 1, navGap: true, themeAware: true },
     // v1.0.0-beta4: apps/clock.html (시계·타이머·스톱워치·스탠바이). 알람·세계시각은 아직 미구현 안내만 표시
     clock: { name: "시계", type: "iframe", url: "apps/clock.html", native: true, themeAware: true },
     // v0.8.0: sim browser(자체 검색 화면). fullscreen: 하단 내비게이션 바 뒤까지 앱 배경이 이어짐
@@ -553,7 +556,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v1.0.0-beta4 initialized");
+    console.log("One UI Sim v1.0.0-beta5 initialized");
 });
 
 

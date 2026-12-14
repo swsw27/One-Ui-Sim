@@ -224,41 +224,55 @@ const DRAWER_CLOSE_RATIO = 0.25;      // 서랍 높이의 이 비율 이상 쓸�
 const DRAWER_FLING_VELOCITY = 0.5;    // px/ms. 이 속도 이상이면 거리와 상관없이 닫힘
 const DRAWER_FOLLOW_MIN = 8;          // px. 이 거리 이상 움직여야 따라 움직이기 시작
 const DRAWER_FADE_AMOUNT = 0.5;       // 서랍이 화면 끝까지 밀리면 이만큼 흐려짐 (0~1)
-const DRAWER_EXIT_MS = 280;
 const DRAWER_VELOCITY_WINDOW_MS = 100;
 
 const drawerGrid = drawer.querySelector(".drawer-grid");
 let drawerGestureStart = null;
 
+// v1.0.0-beta5: 서랍 → 홈 제스처를 부드럽게.
+// - 손가락을 따라 서랍이 움직이는 동안 뒤의 홈 화면이 살짝 작은 상태에서 점점 제 크기로 올라온다.
+// - 손을 떼면 남은 거리에 맞춰 시간을 정하고, One UI 와 같은 감속 곡선으로 닫히거나 제자리로 돌아간다.
+const DRAWER_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const DRAWER_HOME_SCALE_START = 0.97;   // 드래그 시작 시 홈 화면 크기
+const DRAWER_HOME_FADE_START = 0.85;    // 드래그 시작 시 홈 화면 밝기
+
 function clearDrawerDragStyles() {
     drawer.style.transition = "";
     drawer.style.transform = "";
     drawer.style.opacity = "";
+    homeScreen.style.transition = "";
+    homeScreen.style.transform = "";
+    homeScreen.style.opacity = "";
 }
 
-// 손가락을 따라 바로 움직인다(전환 효과 없이).
+// 손가락을 따라 바로 움직인다(전환 효과 없이). 홈 화면은 짧은 전환으로 따라가서 떨림 없이 보인다.
 function followDrawer(offset) {
     drawer.style.transition = "none";
     drawer.style.transform = `translateY(${offset}px)`;
     const progress = Math.min(Math.abs(offset) / Math.max(drawer.clientHeight, 1), 1);
     drawer.style.opacity = String(1 - progress * DRAWER_FADE_AMOUNT);
+    homeScreen.style.transition = "transform 90ms linear, opacity 90ms linear";
+    homeScreen.style.transform = `scale(${(DRAWER_HOME_SCALE_START + (1 - DRAWER_HOME_SCALE_START) * progress).toFixed(4)})`;
+    homeScreen.style.opacity = String(DRAWER_HOME_FADE_START + (1 - DRAWER_HOME_FADE_START) * progress);
 }
 
-// 손을 뗀 뒤: 닫기로 판단하면 쓴 방향으로 화면 밖까지 빠져나가고, 아니면 제자리로 돌아온다.
+// 손을 뗀 뒤: 닫기로 판단하면 쓴 방향으로 빠져나가고, 아니면 제자리로 돌아온다. 홈 화면은 제 크기로 돌아온다.
 function finishDrawerDrag(offset, velocity) {
     const height = Math.max(drawer.clientHeight, 1);
     const flung = Math.abs(velocity) >= DRAWER_FLING_VELOCITY && Math.sign(velocity) === Math.sign(offset);
     const closes = offset !== 0 && (Math.abs(offset) >= height * DRAWER_CLOSE_RATIO || flung);
-    drawer.style.transition = `transform ${DRAWER_EXIT_MS}ms ease, opacity ${DRAWER_EXIT_MS}ms ease, visibility 0s linear ${DRAWER_EXIT_MS}ms`;
-    if (closes) {
-        drawer.style.transform = `translateY(${offset < 0 ? -height : height}px)`;
-        drawer.style.opacity = "0";
-        drawer.classList.remove("open");
-    } else {
-        drawer.style.transform = "translateY(0px)";
-        drawer.style.opacity = "1";
-    }
-    setTimeout(clearDrawerDragStyles, DRAWER_EXIT_MS + 20);
+    const target = closes ? (offset < 0 ? -height : height) : 0;
+    const distance = Math.abs(target - offset);
+    const ms = flung ? 200 : Math.min(380, Math.max(180, 140 + distance * 0.4));
+
+    drawer.style.transition = `transform ${ms}ms ${DRAWER_EASE}, opacity ${ms}ms ease, visibility 0s linear ${ms}ms`;
+    drawer.style.transform = `translateY(${target}px)`;
+    drawer.style.opacity = closes ? "0" : "1";
+    homeScreen.style.transition = `transform ${ms}ms ${DRAWER_EASE}, opacity ${ms}ms ease`;
+    homeScreen.style.transform = "scale(1)";
+    homeScreen.style.opacity = "1";
+    if (closes) drawer.classList.remove("open");
+    setTimeout(clearDrawerDragStyles, ms + 20);
 }
 
 drawer.addEventListener("pointerdown", event => {
