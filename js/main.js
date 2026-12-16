@@ -133,7 +133,7 @@ function openApp(appId, options = {}) {
             const title = document.createElement("h1");
             title.textContent = definition.name;
             const message = document.createElement("p");
-            message.textContent = "이 앱의 화면은 추후 버전에서 구현할 예정입니다.";
+            message.textContent = "준비 중인 앱입니다.";
             page.append(iconContainer, title, message);
             wrapper.appendChild(page);
         }
@@ -556,7 +556,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === backgroundDialog) setBackgroundDialog(false);
     });
     closeAllButton.addEventListener("click", closeAllApps);
-    console.log("One UI Sim v1.0.0-beta6 initialized");
+    console.log("One UI Sim v1.0.0 initialized");
 });
 
 
